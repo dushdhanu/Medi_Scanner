@@ -6,6 +6,7 @@ import '../models/family_profile.dart';
 import '../models/medicine_analysis_result.dart';
 import '../services/biometric_service.dart';
 import '../services/database_service.dart';
+import 'pdf_report_screen.dart';
 import 'result_screen.dart';
 
 class HistoryScreen extends StatefulWidget {
@@ -856,6 +857,24 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 ),
               ),
 
+              // Quick PDF report action
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(
+                  Icons.picture_as_pdf_rounded,
+                  color: Color(0xFF00696B),
+                  size: 20,
+                ),
+                tooltip: 'PDF Report / වාර්තාව',
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => PdfReportScreen(result: item),
+                    ),
+                  );
+                },
+              ),
               // Favorite button
               FutureBuilder<bool>(
                 future: DatabaseService.isFavorite(item.id),

@@ -8,6 +8,7 @@ import '../services/database_service.dart';
 import '../services/notification_service.dart';
 import '../services/pdf_export_service.dart';
 import '../services/tts_service.dart';
+import 'pdf_report_screen.dart';
 import '../widgets/medical_disclaimer_banner.dart';
 import '../widgets/medicine_detail_card.dart';
 import '../widgets/reminder_dialog.dart';
@@ -299,12 +300,16 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
           ),
           IconButton(
             icon: const Icon(Icons.picture_as_pdf_rounded),
-            tooltip: 'Export PDF Report (PDF වාර්තාව)',
+            tooltip: 'View & Export PDF (PDF වාර්තාව)',
             onPressed: () {
-              PdfExportService.showExportSheet(
+              Navigator.push(
                 context,
-                result: res,
-                isSinhalaDefault: _tabController.index == 0,
+                MaterialPageRoute(
+                  builder: (context) => PdfReportScreen(
+                    result: res,
+                    initialIsSinhala: _tabController.index == 0,
+                  ),
+                ),
               );
             },
           ),

@@ -3,12 +3,10 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:google_fonts/google_fonts.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../models/medicine_analysis_result.dart';
-import '../theme/app_theme.dart';
 
 class PdfExportService {
   /// Generate the PDF document bytes with full Sinhala & English Unicode typography
@@ -17,21 +15,51 @@ class PdfExportService {
     required bool isSinhala,
   }) async {
     final theme = await _buildTheme();
+    try {
+      return await _buildDocumentBytes(
+        result: result,
+        isSinhala: isSinhala,
+        theme: theme,
+        includeImage: true,
+      );
+    } catch (e) {
+      debugPrint('PDF generation with image failed ($e). Retrying without image...');
+      // Guaranteed fallback: retry without scanned image in case image format/EXIF caused issues
+      return await _buildDocumentBytes(
+        result: result,
+        isSinhala: isSinhala,
+        theme: theme,
+        includeImage: false,
+      );
+    }
+  }
+
+  /// Internal builder for the PDF document
+  static Future<Uint8List> _buildDocumentBytes({
+    required MedicineAnalysisResult result,
+    required bool isSinhala,
+    required pw.ThemeData theme,
+    required bool includeImage,
+  }) async {
     final pdf = pw.Document(theme: theme);
     final data = isSinhala ? result.sinhala : result.english;
     final secondaryData = isSinhala ? result.english : result.sinhala;
 
-    // Load scanned medicine image safely (prevent Android Print Spooler OOM crash)
+    // Load scanned medicine image safely
     pw.MemoryImage? scannedImage;
-    if (!kIsWeb && result.imagePath != null && result.imagePath!.isNotEmpty) {
+    if (includeImage && !kIsWeb && result.imagePath != null && result.imagePath!.isNotEmpty) {
       try {
         final file = File(result.imagePath!);
         if (file.existsSync()) {
           final fileSize = file.lengthSync();
-          // Embed only if reasonable size (< 3.5MB) to keep PDF lightweight & avoid spooler crash
-          if (fileSize < 3.5 * 1024 * 1024) {
+          // Embed only if reasonable size (< 2.5MB) to keep PDF lightweight
+          if (fileSize > 0 && fileSize < 2.5 * 1024 * 1024) {
             final bytes = file.readAsBytesSync();
-            scannedImage = pw.MemoryImage(bytes);
+            // Validate standard JPEG (0xFF, 0xD8) or PNG (0x89, 0x50, 0x4E, 0x47) signatures
+            if ((bytes.length > 2 && bytes[0] == 0xFF && bytes[1] == 0xD8) ||
+                (bytes.length > 4 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47)) {
+              scannedImage = pw.MemoryImage(bytes);
+            }
           }
         }
       } catch (_) {}
@@ -164,6 +192,11 @@ class PdfExportService {
               secondaryData.brandName.toLowerCase() != data.brandName.toLowerCase() &&
               secondaryData.brandName.toLowerCase() != 'unknown';
 
+          final cleanUses = data.clinicalUses.where((u) => u.trim().isNotEmpty).toList();
+          final cleanPrecautions = data.precautions.where((p) => p.trim().isNotEmpty).toList();
+          final cleanSideEffects = data.sideEffects.where((s) => s.trim().isNotEmpty).toList();
+          final cleanDietary = data.dietaryWarnings.where((d) => d.trim().isNotEmpty).toList();
+
           return [
             // Core Details Hero Card
             pw.Container(
@@ -213,7 +246,7 @@ class PdfExportService {
 
                         // Brand Name
                         pw.Text(
-                          data.brandName,
+                          data.brandName.isEmpty ? 'Medicine' : data.brandName,
                           style: pw.TextStyle(
                             fontSize: 16,
                             fontWeight: pw.FontWeight.bold,
@@ -342,43 +375,45 @@ class PdfExportService {
             pw.SizedBox(height: 12),
 
             // Section 1: Clinical Indications & Uses
-            _buildSectionHeader(
-              title: isSinhala
-                  ? '1. සායනික භාවිතයන් සහ රෝග ලක්ෂණ (Clinical Indications)'
-                  : '1. Clinical Uses & Indications',
-              color: primaryColor,
-            ),
-            pw.SizedBox(height: 6),
-            ...data.clinicalUses.map(
-              (use) => pw.Padding(
-                padding: const pw.EdgeInsets.only(left: 6, bottom: 4),
-                child: pw.Row(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Container(
-                      margin: const pw.EdgeInsets.only(top: 4, right: 6),
-                      width: 5,
-                      height: 5,
-                      decoration: pw.BoxDecoration(
-                        color: primaryColor,
-                        shape: pw.BoxShape.circle,
-                      ),
-                    ),
-                    pw.Expanded(
-                      child: pw.Text(
-                        use,
-                        style: pw.TextStyle(
-                          fontSize: 9.5,
-                          color: darkTextColor,
-                          lineSpacing: 1.25,
+            if (cleanUses.isNotEmpty) ...[
+              _buildSectionHeader(
+                title: isSinhala
+                    ? '1. සායනික භාවිතයන් සහ රෝග ලක්ෂණ (Clinical Indications)'
+                    : '1. Clinical Uses & Indications',
+                color: primaryColor,
+              ),
+              pw.SizedBox(height: 6),
+              ...cleanUses.map(
+                (use) => pw.Padding(
+                  padding: const pw.EdgeInsets.only(left: 6, bottom: 4),
+                  child: pw.Row(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Container(
+                        margin: const pw.EdgeInsets.only(top: 4, right: 6),
+                        width: 5,
+                        height: 5,
+                        decoration: pw.BoxDecoration(
+                          color: primaryColor,
+                          shape: pw.BoxShape.circle,
                         ),
                       ),
-                    ),
-                  ],
+                      pw.Expanded(
+                        child: pw.Text(
+                          use,
+                          style: pw.TextStyle(
+                            fontSize: 9.5,
+                            color: darkTextColor,
+                            lineSpacing: 1.25,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            pw.SizedBox(height: 10),
+              pw.SizedBox(height: 10),
+            ],
 
             // Section 2: Dosage & Administration
             _buildSectionHeader(
@@ -397,7 +432,9 @@ class PdfExportService {
                 borderRadius: pw.BorderRadius.circular(6),
               ),
               child: pw.Text(
-                data.usageInstructions,
+                data.usageInstructions.isEmpty
+                    ? (isSinhala ? 'වෛද්‍ය උපදෙස් අනුව භාවිතා කරන්න.' : 'Follow physician advice.')
+                    : data.usageInstructions,
                 style: pw.TextStyle(
                   fontSize: 9.5,
                   color: darkTextColor,
@@ -408,75 +445,77 @@ class PdfExportService {
             pw.SizedBox(height: 10),
 
             // Section 3: Precautions & Warnings
-            _buildSectionHeader(
-              title: isSinhala
-                  ? '3. පූර්වාරක්ෂාව සහ විශේෂ අවවාද (Precautions & Warnings)'
-                  : '3. Precautions & Safety Warnings',
-              color: PdfColor.fromHex('C2410C'),
-            ),
-            pw.SizedBox(height: 6),
-            pw.Container(
-              width: double.infinity,
-              padding: const pw.EdgeInsets.all(10),
-              decoration: pw.BoxDecoration(
-                color: PdfColor.fromHex('FFFBEB'),
-                border: pw.Border.all(color: PdfColor.fromHex('FDE68A')),
-                borderRadius: pw.BorderRadius.circular(6),
+            if (cleanPrecautions.isNotEmpty || cleanDietary.isNotEmpty) ...[
+              _buildSectionHeader(
+                title: isSinhala
+                    ? '3. පූර්වාරක්ෂාව සහ විශේෂ අවවාද (Precautions & Warnings)'
+                    : '3. Precautions & Safety Warnings',
+                color: PdfColor.fromHex('C2410C'),
               ),
-              child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                children: [
-                  ...data.precautions.map(
-                    (pre) => pw.Padding(
-                      padding: const pw.EdgeInsets.only(bottom: 4),
-                      child: pw.Row(
-                        crossAxisAlignment: pw.CrossAxisAlignment.start,
-                        children: [
-                          pw.Text(
-                            '• ',
+              pw.SizedBox(height: 6),
+              pw.Container(
+                width: double.infinity,
+                padding: const pw.EdgeInsets.all(10),
+                decoration: pw.BoxDecoration(
+                  color: PdfColor.fromHex('FFFBEB'),
+                  border: pw.Border.all(color: PdfColor.fromHex('FDE68A')),
+                  borderRadius: pw.BorderRadius.circular(6),
+                ),
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    ...cleanPrecautions.map(
+                      (pre) => pw.Padding(
+                        padding: const pw.EdgeInsets.only(bottom: 4),
+                        child: pw.Row(
+                          crossAxisAlignment: pw.CrossAxisAlignment.start,
+                          children: [
+                            pw.Text(
+                              '• ',
+                              style: pw.TextStyle(
+                                fontSize: 10,
+                                fontWeight: pw.FontWeight.bold,
+                                color: PdfColor.fromHex('B45309'),
+                              ),
+                            ),
+                            pw.Expanded(
+                              child: pw.Text(
+                                pre,
+                                style: pw.TextStyle(
+                                  fontSize: 9,
+                                  color: darkTextColor,
+                                  lineSpacing: 1.25,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (cleanDietary.isNotEmpty) ...[
+                      pw.SizedBox(height: 4),
+                      ...cleanDietary.map(
+                        (diet) => pw.Padding(
+                          padding: const pw.EdgeInsets.only(bottom: 3),
+                          child: pw.Text(
+                            isSinhala ? 'ආහාරමය අනතුරු ඇඟවීම: $diet' : 'Dietary Note: $diet',
                             style: pw.TextStyle(
-                              fontSize: 10,
+                              fontSize: 8.5,
                               fontWeight: pw.FontWeight.bold,
                               color: PdfColor.fromHex('B45309'),
                             ),
                           ),
-                          pw.Expanded(
-                            child: pw.Text(
-                              pre,
-                              style: pw.TextStyle(
-                                fontSize: 9,
-                                color: darkTextColor,
-                                lineSpacing: 1.25,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (data.dietaryWarnings.isNotEmpty) ...[
-                    pw.SizedBox(height: 4),
-                    ...data.dietaryWarnings.map(
-                      (diet) => pw.Padding(
-                        padding: const pw.EdgeInsets.only(bottom: 3),
-                        child: pw.Text(
-                          isSinhala ? 'ආහාරමය අනතුරු ඇඟවීම: $diet' : 'Dietary Note: $diet',
-                          style: pw.TextStyle(
-                            fontSize: 8.5,
-                            fontWeight: pw.FontWeight.bold,
-                            color: PdfColor.fromHex('B45309'),
-                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-            pw.SizedBox(height: 10),
+              pw.SizedBox(height: 10),
+            ],
 
             // Section 4: Possible Side Effects
-            if (data.sideEffects.isNotEmpty) ...[
+            if (cleanSideEffects.isNotEmpty) ...[
               _buildSectionHeader(
                 title: isSinhala
                     ? '4. විය හැකි අතුරු ආබාධ (Possible Side Effects)'
@@ -484,7 +523,7 @@ class PdfExportService {
                 color: PdfColor.fromHex('475569'),
               ),
               pw.SizedBox(height: 6),
-              ...data.sideEffects.map(
+              ...cleanSideEffects.map(
                 (se) => pw.Padding(
                   padding: const pw.EdgeInsets.only(left: 6, bottom: 4),
                   child: pw.Row(
@@ -533,7 +572,9 @@ class PdfExportService {
                 borderRadius: pw.BorderRadius.circular(6),
               ),
               child: pw.Text(
-                data.storageGuidelines,
+                data.storageGuidelines.isEmpty
+                    ? 'Store in a cool, dry place away from direct sunlight.'
+                    : data.storageGuidelines,
                 style: pw.TextStyle(
                   fontSize: 9,
                   color: darkTextColor,
@@ -609,7 +650,7 @@ class PdfExportService {
     return await pdf.save();
   }
 
-  /// Direct save & share: 100% reliable bypass for buggy Android Print Spooler!
+  /// 100% reliable bypass for buggy Android Print Spooler!
   /// Saves directly to device storage, Google Drive, WhatsApp, or file manager.
   static Future<void> saveAndSharePdfReport({
     required MedicineAnalysisResult result,
@@ -624,7 +665,8 @@ class PdfExportService {
         .replaceAll(RegExp(r'[^\w\s-]'), '')
         .trim()
         .replaceAll(' ', '_');
-    final filename = 'MedScan_${cleanName.isEmpty ? "Report" : cleanName}_${isSinhala ? "SI" : "EN"}.pdf';
+    final filename =
+        'MedScan_${cleanName.isEmpty ? "Report" : cleanName}_${isSinhala ? "SI" : "EN"}.pdf';
 
     await Printing.sharePdf(
       bytes: pdfBytes,
@@ -660,30 +702,10 @@ class PdfExportService {
     required bool isSinhala,
   }) async {
     try {
-      await printPdfReport(result: result, isSinhala: isSinhala);
-    } catch (_) {
-      // If native Print Spooler fails, automatically fallback to direct Share/Save
       await saveAndSharePdfReport(result: result, isSinhala: isSinhala);
+    } catch (_) {
+      await printPdfReport(result: result, isSinhala: isSinhala);
     }
-  }
-
-  /// Sleek, intuitive export sheet with language selector and direct Save/Print actions
-  static void showExportSheet(
-    BuildContext context, {
-    required MedicineAnalysisResult result,
-    required bool isSinhalaDefault,
-  }) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return _PdfExportSheet(
-          result: result,
-          initialIsSinhala: isSinhalaDefault,
-        );
-      },
-    );
   }
 
   /// Build typography theme with safe local font offset view + CDN fallback
@@ -725,8 +747,8 @@ class PdfExportService {
     if (sinhalaBold != null) fallbacks.add(sinhalaBold);
 
     return pw.ThemeData.withFont(
-      base: sinhalaRegular ?? pw.Font.helvetica(),
-      bold: sinhalaBold ?? pw.Font.helveticaBold(),
+      base: pw.Font.helvetica(),
+      bold: pw.Font.helveticaBold(),
       fontFallback: fallbacks,
     );
   }
@@ -808,389 +830,6 @@ class PdfExportService {
           fontWeight: pw.FontWeight.bold,
           color: textColor,
         ),
-      ),
-    );
-  }
-}
-
-/// Interactive Modal Bottom Sheet for PDF Export Options
-class _PdfExportSheet extends StatefulWidget {
-  final MedicineAnalysisResult result;
-  final bool initialIsSinhala;
-
-  const _PdfExportSheet({
-    required this.result,
-    required this.initialIsSinhala,
-  });
-
-  @override
-  State<_PdfExportSheet> createState() => _PdfExportSheetState();
-}
-
-class _PdfExportSheetState extends State<_PdfExportSheet> {
-  late bool _isSinhala;
-  bool _isExporting = false;
-  String _statusText = '';
-
-  @override
-  void initState() {
-    super.initState();
-    _isSinhala = widget.initialIsSinhala;
-  }
-
-  Future<void> _handleDirectSaveAndShare() async {
-    setState(() {
-      _isExporting = true;
-      _statusText = _isSinhala ? 'PDF වාර්තාව සකසමින් පවතී...' : 'Generating clinical PDF...';
-    });
-
-    try {
-      await PdfExportService.saveAndSharePdfReport(
-        result: widget.result,
-        isSinhala: _isSinhala,
-      );
-      if (mounted) Navigator.pop(context);
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isExporting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to export PDF: $e'),
-            backgroundColor: Colors.red.shade800,
-          ),
-        );
-      }
-    }
-  }
-
-  Future<void> _handleSystemPrint() async {
-    setState(() {
-      _isExporting = true;
-      _statusText = _isSinhala ? 'මුද්‍රණ පද්ධතිය සූදානම් කරමින් පවතී...' : 'Preparing print spooler...';
-    });
-
-    try {
-      await PdfExportService.printPdfReport(
-        result: widget.result,
-        isSinhala: _isSinhala,
-      );
-      if (mounted) Navigator.pop(context);
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isExporting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Print Spooler notice: Falling back to direct save...'),
-            backgroundColor: Colors.orange.shade800,
-          ),
-        );
-        // Fallback to direct share
-        _handleDirectSaveAndShare();
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final primaryColor = AppTheme.getPrimary(isDark);
-    final cardBg = isDark ? const Color(0xFF131F22) : Colors.white;
-    final textColor = isDark ? Colors.white : const Color(0xFF0F172A);
-    final subtitleColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border(top: BorderSide(color: isDark ? const Color(0xFF1F3337) : const Color(0xFFE2E8F0))),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.1),
-            blurRadius: 20,
-            offset: const Offset(0, -4),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Drag handle
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Header Row
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: primaryColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(Icons.picture_as_pdf_rounded, color: primaryColor, size: 24),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Export Clinical PDF Report',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: textColor,
-                      ),
-                    ),
-                    Text(
-                      'සායනික PDF වාර්තාව ලබා ගැනීම',
-                      style: GoogleFonts.notoSansSinhala(
-                        fontSize: 12,
-                        color: primaryColor,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-
-          // Language Selector Tabs
-          Text(
-            'Report Language / භාෂාව තෝරන්න:',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: subtitleColor,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF0B1315) : const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: isDark ? const Color(0xFF1F3337) : const Color(0xFFE2E8F0)),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: InkWell(
-                    onTap: _isExporting ? null : () => setState(() => _isSinhala = true),
-                    borderRadius: BorderRadius.circular(9),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 9),
-                      decoration: BoxDecoration(
-                        color: _isSinhala ? primaryColor : Colors.transparent,
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        'සිංහල (Sinhala)',
-                        style: GoogleFonts.notoSansSinhala(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: _isSinhala ? (isDark ? const Color(0xFF003737) : Colors.white) : subtitleColor,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: InkWell(
-                    onTap: _isExporting ? null : () => setState(() => _isSinhala = false),
-                    borderRadius: BorderRadius.circular(9),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 9),
-                      decoration: BoxDecoration(
-                        color: !_isSinhala ? primaryColor : Colors.transparent,
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        'English',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: !_isSinhala ? (isDark ? const Color(0xFF003737) : Colors.white) : subtitleColor,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // If exporting, show progress
-          if (_isExporting) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      valueColor: AlwaysStoppedAnimation<Color>(primaryColor),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Text(
-                    _statusText,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: textColor,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ] else ...[
-            // Option 1: Direct Save & Share (RECOMMENDED - 100% Reliable bypass for spooler)
-            InkWell(
-              onTap: _handleDirectSaveAndShare,
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: primaryColor.withValues(alpha: isDark ? 0.18 : 0.1),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: primaryColor.withValues(alpha: 0.35), width: 1.2),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: primaryColor,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(Icons.download_for_offline_rounded, color: Colors.white, size: 22),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                'Save & Share PDF File',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: textColor,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF16A34A).withValues(alpha: 0.18),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  'Guaranteed',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: isDark ? const Color(0xFF34D399) : const Color(0xFF15803D),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            'Save to phone storage, Google Drive, or send via WhatsApp (Bypasses Android Spooler)',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 11,
-                              color: subtitleColor,
-                              height: 1.3,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.arrow_forward_ios_rounded, color: primaryColor, size: 14),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-
-            // Option 2: System Print Spooler
-            InkWell(
-              onTap: _handleSystemPrint,
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF162326) : const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: isDark ? const Color(0xFF26373A) : const Color(0xFFE2E8F0)),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF1F3337) : const Color(0xFFE2E8F0),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(Icons.print_rounded, color: textColor, size: 22),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Print with Android Spooler',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: textColor,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            'Open system print dialogue to connect to a physical Wi-Fi printer',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 11,
-                              color: subtitleColor,
-                              height: 1.3,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.arrow_forward_ios_rounded, color: subtitleColor, size: 14),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ],
       ),
     );
   }
