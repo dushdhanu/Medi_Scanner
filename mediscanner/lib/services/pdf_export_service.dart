@@ -1,15 +1,18 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:google_fonts/google_fonts.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../models/medicine_analysis_result.dart';
+import '../theme/app_theme.dart';
 
 class PdfExportService {
-  /// Generate and present a beautifully styled, crystal-clear PDF report
-  /// with complete Sinhala & English Unicode font support.
-  static Future<void> exportMedicineReport({
+  /// Generate the PDF document bytes with full Sinhala & English Unicode typography
+  static Future<Uint8List> generateMedicineReportBytes({
     required MedicineAnalysisResult result,
     required bool isSinhala,
   }) async {
@@ -18,14 +21,18 @@ class PdfExportService {
     final data = isSinhala ? result.sinhala : result.english;
     final secondaryData = isSinhala ? result.english : result.sinhala;
 
-    // Load scanned medicine image if available
+    // Load scanned medicine image safely (prevent Android Print Spooler OOM crash)
     pw.MemoryImage? scannedImage;
     if (!kIsWeb && result.imagePath != null && result.imagePath!.isNotEmpty) {
       try {
         final file = File(result.imagePath!);
         if (file.existsSync()) {
-          final bytes = file.readAsBytesSync();
-          scannedImage = pw.MemoryImage(bytes);
+          final fileSize = file.lengthSync();
+          // Embed only if reasonable size (< 3.5MB) to keep PDF lightweight & avoid spooler crash
+          if (fileSize < 3.5 * 1024 * 1024) {
+            final bytes = file.readAsBytesSync();
+            scannedImage = pw.MemoryImage(bytes);
+          }
         }
       } catch (_) {}
     }
@@ -468,7 +475,7 @@ class PdfExportService {
             ),
             pw.SizedBox(height: 10),
 
-            // Section 4: Possible Side Effects (if any)
+            // Section 4: Possible Side Effects
             if (data.sideEffects.isNotEmpty) ...[
               _buildSectionHeader(
                 title: isSinhala
@@ -599,29 +606,116 @@ class PdfExportService {
       ),
     );
 
-    // Present native printing or PDF saving dialog
-    await Printing.layoutPdf(
-      onLayout: (PdfPageFormat format) async => pdf.save(),
-      name: 'MedScan_Report_${result.english.brandName.replaceAll(RegExp(r'[^\w\s-]'), '').replaceAll(' ', '_')}.pdf',
+    return await pdf.save();
+  }
+
+  /// Direct save & share: 100% reliable bypass for buggy Android Print Spooler!
+  /// Saves directly to device storage, Google Drive, WhatsApp, or file manager.
+  static Future<void> saveAndSharePdfReport({
+    required MedicineAnalysisResult result,
+    required bool isSinhala,
+  }) async {
+    final pdfBytes = await generateMedicineReportBytes(
+      result: result,
+      isSinhala: isSinhala,
+    );
+
+    final cleanName = result.english.brandName
+        .replaceAll(RegExp(r'[^\w\s-]'), '')
+        .trim()
+        .replaceAll(' ', '_');
+    final filename = 'MedScan_${cleanName.isEmpty ? "Report" : cleanName}_${isSinhala ? "SI" : "EN"}.pdf';
+
+    await Printing.sharePdf(
+      bytes: pdfBytes,
+      filename: filename,
     );
   }
 
-  /// Build a robust typography theme with Noto Sans Sinhala font fallback
-  /// so that all Sinhala, Latin characters, and symbols render crisp and clear.
+  /// System Print Spooler layout
+  static Future<void> printPdfReport({
+    required MedicineAnalysisResult result,
+    required bool isSinhala,
+  }) async {
+    final pdfBytes = await generateMedicineReportBytes(
+      result: result,
+      isSinhala: isSinhala,
+    );
+
+    final cleanName = result.english.brandName
+        .replaceAll(RegExp(r'[^\w\s-]'), '')
+        .trim()
+        .replaceAll(' ', '_');
+    final filename = 'MedScan_${cleanName.isEmpty ? "Report" : cleanName}.pdf';
+
+    await Printing.layoutPdf(
+      onLayout: (PdfPageFormat format) async => pdfBytes,
+      name: filename,
+    );
+  }
+
+  /// Backwards-compatible general export method with fallback
+  static Future<void> exportMedicineReport({
+    required MedicineAnalysisResult result,
+    required bool isSinhala,
+  }) async {
+    try {
+      await printPdfReport(result: result, isSinhala: isSinhala);
+    } catch (_) {
+      // If native Print Spooler fails, automatically fallback to direct Share/Save
+      await saveAndSharePdfReport(result: result, isSinhala: isSinhala);
+    }
+  }
+
+  /// Sleek, intuitive export sheet with language selector and direct Save/Print actions
+  static void showExportSheet(
+    BuildContext context, {
+    required MedicineAnalysisResult result,
+    required bool isSinhalaDefault,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return _PdfExportSheet(
+          result: result,
+          initialIsSinhala: isSinhalaDefault,
+        );
+      },
+    );
+  }
+
+  /// Build typography theme with safe local font offset view + CDN fallback
   static Future<pw.ThemeData> _buildTheme() async {
     pw.Font? sinhalaRegular;
     pw.Font? sinhalaBold;
 
-    // 1. Try loading from bundled local assets first (instant, guaranteed offline)
+    // 1. Try loading from bundled local assets with safe ByteData subview
     try {
-      final regData = await rootBundle.load('assets/fonts/NotoSansSinhala-Regular.ttf');
-      final boldData = await rootBundle.load('assets/fonts/NotoSansSinhala-Bold.ttf');
-      sinhalaRegular = pw.Font.ttf(regData.buffer.asByteData());
-      sinhalaBold = pw.Font.ttf(boldData.buffer.asByteData());
-    } catch (_) {
-      // 2. Fallback to Google Fonts CDN if local asset bundle is unavailable
+      final ByteData regData = await rootBundle.load('assets/fonts/NotoSansSinhala-Regular.ttf');
+      final Uint8List regBytes = regData.buffer.asUint8List(regData.offsetInBytes, regData.lengthInBytes);
+      sinhalaRegular = pw.Font.ttf(ByteData.sublistView(regBytes));
+    } catch (e) {
+      debugPrint('Local regular font load failed: $e');
+    }
+
+    try {
+      final ByteData boldData = await rootBundle.load('assets/fonts/NotoSansSinhala-Bold.ttf');
+      final Uint8List boldBytes = boldData.buffer.asUint8List(boldData.offsetInBytes, boldData.lengthInBytes);
+      sinhalaBold = pw.Font.ttf(ByteData.sublistView(boldBytes));
+    } catch (e) {
+      debugPrint('Local bold font load failed: $e');
+    }
+
+    // 2. Fallback to Google Fonts CDN if local asset was unavailable
+    if (sinhalaRegular == null) {
       try {
         sinhalaRegular = await PdfGoogleFonts.notoSansSinhalaRegular();
+      } catch (_) {}
+    }
+    if (sinhalaBold == null) {
+      try {
         sinhalaBold = await PdfGoogleFonts.notoSansSinhalaBold();
       } catch (_) {}
     }
@@ -631,8 +725,8 @@ class PdfExportService {
     if (sinhalaBold != null) fallbacks.add(sinhalaBold);
 
     return pw.ThemeData.withFont(
-      base: pw.Font.helvetica(),
-      bold: pw.Font.helveticaBold(),
+      base: sinhalaRegular ?? pw.Font.helvetica(),
+      bold: sinhalaBold ?? pw.Font.helveticaBold(),
       fontFallback: fallbacks,
     );
   }
@@ -714,6 +808,389 @@ class PdfExportService {
           fontWeight: pw.FontWeight.bold,
           color: textColor,
         ),
+      ),
+    );
+  }
+}
+
+/// Interactive Modal Bottom Sheet for PDF Export Options
+class _PdfExportSheet extends StatefulWidget {
+  final MedicineAnalysisResult result;
+  final bool initialIsSinhala;
+
+  const _PdfExportSheet({
+    required this.result,
+    required this.initialIsSinhala,
+  });
+
+  @override
+  State<_PdfExportSheet> createState() => _PdfExportSheetState();
+}
+
+class _PdfExportSheetState extends State<_PdfExportSheet> {
+  late bool _isSinhala;
+  bool _isExporting = false;
+  String _statusText = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _isSinhala = widget.initialIsSinhala;
+  }
+
+  Future<void> _handleDirectSaveAndShare() async {
+    setState(() {
+      _isExporting = true;
+      _statusText = _isSinhala ? 'PDF වාර්තාව සකසමින් පවතී...' : 'Generating clinical PDF...';
+    });
+
+    try {
+      await PdfExportService.saveAndSharePdfReport(
+        result: widget.result,
+        isSinhala: _isSinhala,
+      );
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isExporting = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to export PDF: $e'),
+            backgroundColor: Colors.red.shade800,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _handleSystemPrint() async {
+    setState(() {
+      _isExporting = true;
+      _statusText = _isSinhala ? 'මුද්‍රණ පද්ධතිය සූදානම් කරමින් පවතී...' : 'Preparing print spooler...';
+    });
+
+    try {
+      await PdfExportService.printPdfReport(
+        result: widget.result,
+        isSinhala: _isSinhala,
+      );
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isExporting = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Print Spooler notice: Falling back to direct save...'),
+            backgroundColor: Colors.orange.shade800,
+          ),
+        );
+        // Fallback to direct share
+        _handleDirectSaveAndShare();
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primaryColor = AppTheme.getPrimary(isDark);
+    final cardBg = isDark ? const Color(0xFF131F22) : Colors.white;
+    final textColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final subtitleColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        border: Border(top: BorderSide(color: isDark ? const Color(0xFF1F3337) : const Color(0xFFE2E8F0))),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.1),
+            blurRadius: 20,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Drag handle
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Header Row
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: primaryColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.picture_as_pdf_rounded, color: primaryColor, size: 24),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Export Clinical PDF Report',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: textColor,
+                      ),
+                    ),
+                    Text(
+                      'සායනික PDF වාර්තාව ලබා ගැනීම',
+                      style: GoogleFonts.notoSansSinhala(
+                        fontSize: 12,
+                        color: primaryColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+
+          // Language Selector Tabs
+          Text(
+            'Report Language / භාෂාව තෝරන්න:',
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: subtitleColor,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF0B1315) : const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: isDark ? const Color(0xFF1F3337) : const Color(0xFFE2E8F0)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: _isExporting ? null : () => setState(() => _isSinhala = true),
+                    borderRadius: BorderRadius.circular(9),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      decoration: BoxDecoration(
+                        color: _isSinhala ? primaryColor : Colors.transparent,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        'සිංහල (Sinhala)',
+                        style: GoogleFonts.notoSansSinhala(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: _isSinhala ? (isDark ? const Color(0xFF003737) : Colors.white) : subtitleColor,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: InkWell(
+                    onTap: _isExporting ? null : () => setState(() => _isSinhala = false),
+                    borderRadius: BorderRadius.circular(9),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      decoration: BoxDecoration(
+                        color: !_isSinhala ? primaryColor : Colors.transparent,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        'English',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: !_isSinhala ? (isDark ? const Color(0xFF003737) : Colors.white) : subtitleColor,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          // If exporting, show progress
+          if (_isExporting) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      valueColor: AlwaysStoppedAnimation<Color>(primaryColor),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Text(
+                    _statusText,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: textColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ] else ...[
+            // Option 1: Direct Save & Share (RECOMMENDED - 100% Reliable bypass for spooler)
+            InkWell(
+              onTap: _handleDirectSaveAndShare,
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: primaryColor.withValues(alpha: isDark ? 0.18 : 0.1),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: primaryColor.withValues(alpha: 0.35), width: 1.2),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: primaryColor,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.download_for_offline_rounded, color: Colors.white, size: 22),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                'Save & Share PDF File',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: textColor,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF16A34A).withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  'Guaranteed',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark ? const Color(0xFF34D399) : const Color(0xFF15803D),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            'Save to phone storage, Google Drive, or send via WhatsApp (Bypasses Android Spooler)',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 11,
+                              color: subtitleColor,
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.arrow_forward_ios_rounded, color: primaryColor, size: 14),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            // Option 2: System Print Spooler
+            InkWell(
+              onTap: _handleSystemPrint,
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF162326) : const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: isDark ? const Color(0xFF26373A) : const Color(0xFFE2E8F0)),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF1F3337) : const Color(0xFFE2E8F0),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(Icons.print_rounded, color: textColor, size: 22),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Print with Android Spooler',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: textColor,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            'Open system print dialogue to connect to a physical Wi-Fi printer',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 11,
+                              color: subtitleColor,
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.arrow_forward_ios_rounded, color: subtitleColor, size: 14),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

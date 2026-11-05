@@ -299,11 +299,12 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
           ),
           IconButton(
             icon: const Icon(Icons.picture_as_pdf_rounded),
-            tooltip: 'Export PDF Report',
+            tooltip: 'Export PDF Report (PDF වාර්තාව)',
             onPressed: () {
-              PdfExportService.exportMedicineReport(
+              PdfExportService.showExportSheet(
+                context,
                 result: res,
-                isSinhala: _tabController.index == 0,
+                isSinhalaDefault: _tabController.index == 0,
               );
             },
           ),

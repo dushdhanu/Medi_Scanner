@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import '../services/api_key_service.dart';
 import '../services/database_service.dart';
 import '../services/gemini_service.dart';
+import '../services/theme_service.dart';
 import '../widgets/api_key_modal.dart';
 import '../widgets/medical_terms_onboarding_modal.dart';
 import '../widgets/scan_guide_sheet.dart';
@@ -324,6 +325,168 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
 
 
+  void _showThemeSelector() {
+    final currentMode = ThemeService.themeModeNotifier.value;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: isDark ? const Color(0xFF131F22) : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.withValues(alpha: 0.3),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF00696B).withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.palette_rounded, color: Color(0xFF00696B), size: 22),
+                    ),
+                    const SizedBox(width: 10),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Select Theme Mode',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          'වර්ණ මාදිලිය තෝරන්න',
+                          style: GoogleFonts.notoSansSinhala(
+                            fontSize: 11.5,
+                            color: const Color(0xFF00696B),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _buildThemeOptionTile(
+                  title: 'Light Mode (දීප්තිමත් මාදිලිය)',
+                  subtitle: 'Crisp clinical white & deep medical teal',
+                  icon: Icons.light_mode_rounded,
+                  mode: ThemeMode.light,
+                  isSelected: currentMode == ThemeMode.light,
+                  isDark: isDark,
+                ),
+                const SizedBox(height: 8),
+                _buildThemeOptionTile(
+                  title: 'Dark Mode (අඳුරු මාදිලිය)',
+                  subtitle: 'Deep midnight slate & luminous mint',
+                  icon: Icons.dark_mode_rounded,
+                  mode: ThemeMode.dark,
+                  isSelected: currentMode == ThemeMode.dark,
+                  isDark: isDark,
+                ),
+                const SizedBox(height: 8),
+                _buildThemeOptionTile(
+                  title: 'System Default (පද්ධතිය අනුව)',
+                  subtitle: 'Automatically sync with device appearance',
+                  icon: Icons.brightness_auto_rounded,
+                  mode: ThemeMode.system,
+                  isSelected: currentMode == ThemeMode.system,
+                  isDark: isDark,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildThemeOptionTile({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required ThemeMode mode,
+    required bool isSelected,
+    required bool isDark,
+  }) {
+    final activeColor = isDark ? const Color(0xFF2DD4BF) : const Color(0xFF00696B);
+
+    return InkWell(
+      onTap: () {
+        ThemeService.setThemeMode(mode);
+        Navigator.pop(context);
+        setState(() {});
+      },
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? activeColor.withValues(alpha: isDark ? 0.2 : 0.1)
+              : (isDark ? const Color(0xFF0B1315) : const Color(0xFFF8FAFC)),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isSelected
+                ? activeColor
+                : (isDark ? const Color(0xFF1F3337) : const Color(0xFFE2E8F0)),
+            width: isSelected ? 1.5 : 1.0,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: isSelected ? activeColor : Colors.grey, size: 22),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 14,
+                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                      color: isDark ? Colors.white : const Color(0xFF0F172A),
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11,
+                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (isSelected)
+              Icon(Icons.check_circle_rounded, color: activeColor, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -415,6 +578,20 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
             tooltip: 'Scanning Tips',
             icon: const Icon(Icons.help_outline_rounded, size: 21),
             onPressed: () => ScanGuideSheet.show(context),
+          ),
+          // Theme Mode Switcher
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: ThemeService.getLabel(ThemeService.themeModeNotifier.value),
+            icon: Icon(
+              ThemeService.themeModeNotifier.value == ThemeMode.dark
+                  ? Icons.dark_mode_rounded
+                  : (ThemeService.themeModeNotifier.value == ThemeMode.light
+                      ? Icons.light_mode_rounded
+                      : Icons.brightness_auto_rounded),
+              size: 21,
+            ),
+            onPressed: _showThemeSelector,
           ),
           // History button
           IconButton(
