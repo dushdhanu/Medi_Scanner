@@ -16,6 +16,7 @@ import '../widgets/medical_terms_onboarding_modal.dart';
 import '../widgets/scan_guide_sheet.dart';
 import 'emergency_directory_screen.dart';
 import 'history_screen.dart';
+import 'illness_remedy_screen.dart';
 import 'interaction_checker_screen.dart';
 import 'pdf_report_screen.dart';
 import 'pill_identifier_screen.dart';
@@ -787,6 +788,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
                                 // 2.2 Specialist Scanner Quick Launch Row: Loose Pill ID + Prescription Reader
                                 _buildSpecialistScannerRow(isDark),
+                                const SizedBox(height: 12),
+
+                                // 2.3 Featured Mode: Illness Guide, Instant Relief & Sinhala Remedies
+                                _buildSinhalaRemedyModeCard(isDark),
                                 const SizedBox(height: 18),
 
                                 // 2.5 Interactive Today's Dose Schedule & Adherence Tracker
@@ -1037,6 +1042,122 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildSinhalaRemedyModeCard(bool isDark) {
+    final primary = AppTheme.getPrimary(isDark);
+    final btnColor = AppTheme.getButtonColor(isDark);
+
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppTheme.getBlockGradient(isDark),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: btnColor.withValues(alpha: isDark ? 0.45 : 0.35),
+          width: 1.25,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: (isDark ? const Color(0xFF040814) : const Color(0xFF3B82F6))
+                .withValues(alpha: isDark ? 0.28 : 0.08),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const IllnessRemedyScreen(),
+              ),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(11),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF1D4ED8), Color(0xFF60A5FA)],
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    Icons.spa_rounded,
+                    color: Colors.white,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              'Illness Guide & Sinhala Remedies',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.getTextPrimary(isDark),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF16A34A)
+                                  .withValues(alpha: isDark ? 0.25 : 0.14),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              'හෙළ වෙදකම',
+                              style: GoogleFonts.notoSansSinhala(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                                color: isDark
+                                    ? const Color(0xFF86EFAC)
+                                    : const Color(0xFF15803D),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'ඕනෑම ලෙඩක් ගැන විස්තර, එවෙලෙට සහනය සහ පාරම්පරික සිංහල බෙහෙත්',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.notoSansSinhala(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.getTextSecondary(isDark),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(Icons.arrow_forward_ios_rounded, size: 15, color: primary),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 

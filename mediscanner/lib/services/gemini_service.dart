@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:google_generative_ai/google_generative_ai.dart';
 import '../models/family_profile.dart';
+import '../models/illness_remedy_result.dart';
 import '../models/medicine_analysis_result.dart';
 import '../models/prescription_analysis_result.dart';
 import 'allergy_guard_service.dart';
@@ -721,6 +722,192 @@ Return STRICT VALID JSON ONLY (no markdown formatting, no commentary):
 
     throw GeminiServiceException(
       'Could not access Gemini model for prescription deciphering: $lastErrorMessage',
+      code: 'MODEL_UNAVAILABLE',
+    );
+  }
+
+  /// Provide comprehensive illness information, authentic immediate-relief measures,
+  /// and genuine Sri Lankan traditional Sinhala / Ayurvedic remedies (හෙළ වෙදකම)
+  /// in both Sinhala and English. Accepts Sinhala, Singlish, or English queries.
+  static Future<IllnessRemedyResult> analyzeIllnessAndRemedies({
+    required String query,
+    FamilyProfile? activeProfile,
+    String? customApiKey,
+  }) async {
+    final apiKey = (customApiKey != null && customApiKey.trim().isNotEmpty)
+        ? customApiKey.trim()
+        : await ApiKeyService.getApiKey();
+
+    if (apiKey.isEmpty) {
+      throw const GeminiServiceException(
+        'Gemini API key is missing in the .env file. Please verify GEMINI_API_KEY in .env.',
+        code: 'MISSING_API_KEY',
+      );
+    }
+
+    final profileContext =
+        AllergyGuardService.buildGeminiProfileContext(activeProfile);
+
+    final illnessPrompt = '''
+You are a senior Sri Lankan medical doctor AND certified Ayurvedic / Hela Wedakama (සිංහල වෙදකම) specialist with deep knowledge of authentic Sri Lankan herbal medicine, evidence-based immediate symptom relief, and clinical patient safety.
+
+USER QUERY (may be in Sinhala, Singlish/romanized Sinhala, or English):
+"$query"
+$profileContext
+
+YOUR MISSION:
+1. Understand the exact illness, disease, or symptom the user is asking about (even if written in Singlish like "hisaradaya", "gastritis", "dath kakkuma", "kassa", "bade amaruwa", "una", "handi kakkuma", "papuwe kakkuma").
+2. SAFETY TRIAGE FIRST:
+   - If this condition is a medical emergency or potentially life-threatening (e.g. chest pain / heart attack, stroke, severe breathing difficulty, dengue warning signs, snake bite, poisoning, severe allergic reaction, unconsciousness, severe bleeding, high fever in an infant):
+     - Set "isEmergencyCondition": true, "severityLevel": "Urgent".
+     - Provide an urgent bilingual warning in "emergencyAlertSi" and "emergencyAlertEn" telling the user to call 1990 Suwa Seriya or go to the nearest hospital immediately, and keep instantReliefRemedies strictly to safe first-aid while awaiting emergency help.
+   - Otherwise set "isEmergencyCondition": false and "severityLevel": "Mild" or "Moderate".
+3. PROVIDE ONLY AUTHENTIC, GENUINE, TIME-TESTED REMEDIES — NEVER invent fake herbs or dangerous/unproven claims:
+   - "instantReliefRemedies" (2 to 4 items): Genuine, practical immediate-relief remedies & safe supportive measures that give real relief right now (e.g., warm salt-water gargle for sore throat, steam inhalation with coriander/eucalyptus, clove oil dab for toothache, warm compress or cold pack, ORS / Thambili for dehydration, ginger-coriander warm drink, safe general OTC guidance like Paracetamol for mild fever/pain with proper doctor/pharmacist caution — NEVER prescribe prescription-only antibiotics or steroids!).
+   - "sinhalaRemedies" (2 to 4 items): Authentic Sri Lankan traditional Sinhala / Ayurvedic remedies (හෙළ වෙදකම) genuinely used in Sri Lanka for this condition (such as Koththamalli + Inguru, Paspanguwa, Veniwelgata, Komarika / Aloe vera, Karabu nati / Clove, Kaha + Mee pani, Thippili, Polpala, Ranawara, Beli mal, Rasakinda, Nelli, Sudulunu, Ginger-coriander decoctions, herbal compresses / Thewili, traditional balms/oils where genuinely relevant).
+     - For each remedy include exact "name", "ingredients" list, clear step-by-step "preparationAndUsage", and honest "caution" (e.g. avoid honey for children under 1 year, caution for pregnancy/diabetes/gastritis/blood thinners).
+4. Include "helpfulFoods" (පථ්‍ය ආහාර), "foodsToAvoid" (අපථ්‍ය ආහාර), "commonCauses", "keySymptoms", and clear "whenToSeeDoctor" red flags.
+5. If active patient profile allergies/conditions were provided above, include a specific "profileSafetyNote" tailored to that family member.
+6. Provide natural, fluent, respectful Sri Lankan Sinhala in "sinhala" and clear clinical English in "english".
+
+Return STRICT VALID JSON ONLY matching this schema:
+{
+  "isEmergencyCondition": false,
+  "emergencyAlertSi": string or null,
+  "emergencyAlertEn": string or null,
+  "severityLevel": "Mild" | "Moderate" | "Urgent",
+  "sinhala": {
+    "illnessName": "රෝගයේ නම (සිංහලෙන්)",
+    "overview": "රෝගය පිළිබඳ පැහැදිලි හැඳින්වීමක්",
+    "commonCauses": ["හේතුව 1", "හේතුව 2", "හේතුව 3"],
+    "keySymptoms": ["රෝග ලක්ෂණය 1", "රෝග ලක්ෂණය 2", "රෝග ලක්ෂණය 3"],
+    "instantReliefRemedies": [
+      {
+        "title": "එවෙලෙට සහනයක් ලැබෙන ප්‍රතිකාරය",
+        "method": "නිවැරදිව කරන ආකාරය පියවරෙන් පියවර",
+        "howItHelps": "මෙයින් එවෙලෙට සහනය ලැබෙන ආකාරය"
+      }
+    ],
+    "sinhalaRemedies": [
+      {
+        "name": "පාරම්පරික සිංහල බෙහෙතේ නම",
+        "ingredients": ["ද්‍රව්‍ය 1", "ද්‍රව්‍ය 2"],
+        "preparationAndUsage": "සාදන ආකාරය සහ භාවිත කරන මාත්‍රාව/වේලාව",
+        "caution": "සැලකිලිමත් විය යුතු අය (ගර්භණී, කුඩා දරුවන්, දියවැඩියාව ආදිය)"
+      }
+    ],
+    "helpfulFoods": ["ගුණදායක ආහාර 1", "ගුණදායක ආහාර 2"],
+    "foodsToAvoid": ["වළකින්න ඕනේ ආහාර 1", "වළකින්න ඕනේ ආහාර 2"],
+    "whenToSeeDoctor": ["වහාම වෛද්‍යවරයෙකු හමුවිය යුතු ලක්ෂණ 1", "ලක්ෂණ 2"],
+    "profileSafetyNote": string or null
+  },
+  "english": {
+    "illnessName": "Illness / Condition Name",
+    "overview": "Clear overview of the condition",
+    "commonCauses": ["Cause 1", "Cause 2"],
+    "keySymptoms": ["Symptom 1", "Symptom 2"],
+    "instantReliefRemedies": [
+      {
+        "title": "Authentic immediate relief method",
+        "method": "Exact practical step-by-step instructions",
+        "howItHelps": "How it provides quick relief"
+      }
+    ],
+    "sinhalaRemedies": [
+      {
+        "name": "Authentic Sri Lankan Sinhala / Ayurvedic remedy name",
+        "ingredients": ["Ingredient 1", "Ingredient 2"],
+        "preparationAndUsage": "How to prepare and use safely",
+        "caution": "Who should avoid or consult a doctor first"
+      }
+    ],
+    "helpfulFoods": ["Helpful food 1", "Helpful food 2"],
+    "foodsToAvoid": ["Food to avoid 1", "Food to avoid 2"],
+    "whenToSeeDoctor": ["Warning sign 1", "Warning sign 2"],
+    "profileSafetyNote": string or null
+  },
+  "medicalDisclaimer": "මෙම තොරතුරු සාමාන්‍ය සෞඛ්‍ය අවබෝධය සහ ප්‍රථමාධාර සහාය සඳහා පමණි. රෝග ලක්ෂණ පවතී නම් හෝ උත්සන්න වේ නම් සුදුසුකම් ලත් වෛද්‍යවරයෙකු හමුවන්න."
+}
+''';
+
+    final modelsToTry = _getModelsToTry();
+    String? lastErrorMessage;
+
+    int i = 0;
+    while (i < modelsToTry.length) {
+      final modelName = modelsToTry[i];
+      i++;
+
+      for (int attempt = 0; attempt < 3; attempt++) {
+        try {
+          final model = GenerativeModel(
+            model: modelName,
+            apiKey: apiKey,
+            generationConfig: GenerationConfig(
+              temperature: 0.2,
+              responseMimeType: 'application/json',
+            ),
+          );
+
+          final response = await model.generateContent([
+            Content.text(illnessPrompt),
+          ]);
+
+          final rawText = response.text;
+          if (rawText == null || rawText.trim().isEmpty) {
+            throw const GeminiServiceException(
+              'Received an empty response. Please try searching again.',
+              code: 'EMPTY_RESPONSE',
+            );
+          }
+
+          final cleanedJson = _extractJson(rawText);
+          final decoded = jsonDecode(cleanedJson);
+          if (decoded is! Map<String, dynamic>) {
+            throw const GeminiServiceException(
+              'Unexpected response format from AI. Please try again.',
+              code: 'INVALID_JSON_STRUCTURE',
+            );
+          }
+
+          _cachedWorkingModel = modelName;
+          return IllnessRemedyResult.fromJson(
+            decoded,
+            queryOverride: query.trim(),
+          );
+        } on GenerativeAIException catch (e) {
+          final msg = e.message.toLowerCase();
+          if (msg.contains('503') ||
+              msg.contains('high demand') ||
+              msg.contains('unavailable') ||
+              msg.contains('overloaded')) {
+            if (attempt < 2) {
+              await Future.delayed(Duration(milliseconds: 1500 * (attempt + 1)));
+              continue;
+            }
+          }
+          if (_isModelUnavailableOrBusy(msg)) {
+            lastErrorMessage = e.message;
+            break;
+          }
+          rethrow;
+        } catch (e) {
+          if (e is GeminiServiceException) rethrow;
+          final errorStr = e.toString().toLowerCase();
+          if (_isModelUnavailableOrBusy(errorStr)) {
+            lastErrorMessage = e.toString();
+            break;
+          }
+          throw GeminiServiceException(
+            'Could not load illness & Sinhala remedy guide: $e',
+            code: 'ILLNESS_GUIDE_ERROR',
+          );
+        }
+      }
+    }
+
+    throw GeminiServiceException(
+      'Could not connect to Gemini AI for illness guide: $lastErrorMessage',
       code: 'MODEL_UNAVAILABLE',
     );
   }
