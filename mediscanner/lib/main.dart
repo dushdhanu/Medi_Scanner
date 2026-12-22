@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'screens/home_screen.dart';
+import 'screens/splash_screen.dart';
+import 'services/auth_service.dart';
 import 'services/theme_service.dart';
 import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await ThemeService.init();
+  await AuthService.init();
 
   // Configure modern edge-to-edge system overlays
   SystemChrome.setSystemUIOverlayStyle(
@@ -22,7 +24,12 @@ void main() async {
 }
 
 class MedScanApp extends StatelessWidget {
-  const MedScanApp({super.key});
+  final Widget? homeOverride;
+
+  const MedScanApp({
+    super.key,
+    this.homeOverride,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -30,12 +37,12 @@ class MedScanApp extends StatelessWidget {
       valueListenable: ThemeService.themeModeNotifier,
       builder: (context, currentMode, _) {
         return MaterialApp(
-          title: 'MedScan AI',
+          title: 'Medi Scan',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme(),
           darkTheme: AppTheme.darkTheme(),
           themeMode: currentMode,
-          home: const HomeScreen(),
+          home: homeOverride ?? const SplashScreen(),
         );
       },
     );

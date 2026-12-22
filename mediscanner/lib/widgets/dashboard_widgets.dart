@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/dose_reminder.dart';
 import '../models/family_profile.dart';
 import '../models/medicine_analysis_result.dart';
+import '../models/user_account.dart';
 import '../theme/app_theme.dart';
 
 /// Top curved hero header with Light Blue + White + Purple gradient,
@@ -16,6 +17,8 @@ class DashboardHeaderBanner extends StatelessWidget {
   final VoidCallback onThemeSettingsTap;
   final VoidCallback onGuideTap;
   final VoidCallback onEmergencyTap;
+  final UserAccount? currentUser;
+  final VoidCallback? onAccountTap;
 
   const DashboardHeaderBanner({
     super.key,
@@ -25,6 +28,8 @@ class DashboardHeaderBanner extends StatelessWidget {
     required this.onThemeSettingsTap,
     required this.onGuideTap,
     required this.onEmergencyTap,
+    this.currentUser,
+    this.onAccountTap,
   });
 
   (String, String, IconData) _getTimeGreeting() {
@@ -217,45 +222,108 @@ class DashboardHeaderBanner extends StatelessWidget {
                         icon: Icons.emergency_rounded,
                         onTap: onEmergencyTap,
                       ),
+                      if (onAccountTap != null) ...[
+                        const SizedBox(width: 6),
+                        Tooltip(
+                          message: currentUser != null
+                              ? 'Account: ${currentUser!.fullName}'
+                              : 'My Account',
+                          child: GestureDetector(
+                            onTap: onAccountTap,
+                            child: Container(
+                              width: 36,
+                              height: 36,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [Color(0xFF1D4ED8), Color(0xFF60A5FA)],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                  width: 1.5,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFF2563EB)
+                                        .withValues(alpha: 0.28),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                              child: currentUser != null
+                                  ? Text(
+                                      currentUser!.initials,
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(
+                                      Icons.person_rounded,
+                                      color: Colors.white,
+                                      size: 18,
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 18),
 
-                  // Charming Greeting Chip + Bilingual Headline
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.12)
-                          : Colors.white.withValues(alpha: 0.88),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
+                  // Charming Greeting Chip + Quick Account Tap
+                  GestureDetector(
+                    onTap: onAccountTap,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 11, vertical: 5),
+                      decoration: BoxDecoration(
                         color: isDark
-                            ? const Color(0xFF60A5FA).withValues(alpha: 0.35)
-                            : const Color(0xFFD0DDFB),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          greetIcon,
-                          size: 14,
+                            ? Colors.white.withValues(alpha: 0.12)
+                            : Colors.white.withValues(alpha: 0.88),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
                           color: isDark
-                              ? const Color(0xFFFDE68A)
-                              : const Color(0xFF2563EB),
+                              ? const Color(0xFF60A5FA).withValues(alpha: 0.35)
+                              : const Color(0xFFD0DDFB),
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          '$greetEn • $greetSi',
-                          style: GoogleFonts.notoSansSinhala(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: headerTitleColor,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            greetIcon,
+                            size: 14,
+                            color: isDark
+                                ? const Color(0xFFFDE68A)
+                                : const Color(0xFF2563EB),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 6),
+                          Text(
+                            currentUser != null
+                                ? '$greetEn, ${currentUser!.firstName} • $greetSi'
+                                : '$greetEn • $greetSi',
+                            style: GoogleFonts.notoSansSinhala(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: headerTitleColor,
+                            ),
+                          ),
+                          if (onAccountTap != null) ...[
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 15,
+                              color: headerSubColor,
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),

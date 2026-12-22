@@ -5,6 +5,8 @@ import 'package:image_picker/image_picker.dart';
 import '../models/dose_reminder.dart';
 import '../models/family_profile.dart';
 import '../models/medicine_analysis_result.dart';
+import '../models/user_account.dart';
+import '../services/auth_service.dart';
 import '../services/database_service.dart';
 import '../services/gemini_service.dart';
 import '../services/notification_service.dart';
@@ -14,6 +16,7 @@ import '../widgets/dashboard_widgets.dart';
 import '../widgets/family_health_profile_sheet.dart';
 import '../widgets/medical_terms_onboarding_modal.dart';
 import '../widgets/scan_guide_sheet.dart';
+import 'account_screen.dart';
 import 'emergency_directory_screen.dart';
 import 'history_screen.dart';
 import 'illness_remedy_screen.dart';
@@ -225,6 +228,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     _entranceController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  Future<void> _openAccountScreen() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const AccountScreen(),
+      ),
+    );
+    _loadDashboardData();
   }
 
   /// Navigate to Vault/History and refresh dashboard metrics upon return
@@ -710,22 +723,30 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     Stack(
                       clipBehavior: Clip.none,
                       children: [
-                        DashboardHeaderBanner(
-                          isDark: isDark,
-                          currentThemeMode: ThemeService.themeModeNotifier.value,
-                          onThemeModeChanged: (mode) {
-                            ThemeService.setThemeMode(mode);
-                            setState(() {});
-                          },
-                          onThemeSettingsTap: _showThemeSelector,
-                          onGuideTap: () => ScanGuideSheet.show(context),
-                          onEmergencyTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    const EmergencyDirectoryScreen(),
-                              ),
+                        ValueListenableBuilder<UserAccount?>(
+                          valueListenable: AuthService.currentUserNotifier,
+                          builder: (context, activeUser, _) {
+                            return DashboardHeaderBanner(
+                              isDark: isDark,
+                              currentThemeMode:
+                                  ThemeService.themeModeNotifier.value,
+                              currentUser: activeUser,
+                              onAccountTap: _openAccountScreen,
+                              onThemeModeChanged: (mode) {
+                                ThemeService.setThemeMode(mode);
+                                setState(() {});
+                              },
+                              onThemeSettingsTap: _showThemeSelector,
+                              onGuideTap: () => ScanGuideSheet.show(context),
+                              onEmergencyTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        const EmergencyDirectoryScreen(),
+                                  ),
+                                );
+                              },
                             );
                           },
                         ),
