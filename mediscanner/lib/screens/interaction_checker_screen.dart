@@ -57,7 +57,7 @@ class _InteractionCheckerScreenState extends State<InteractionCheckerScreen> {
     if (!hasApiKey) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please configure your Gemini API Key in Settings first.'),
+          content: Text('Gemini API key is missing in .env configuration.'),
           behavior: SnackBarBehavior.floating,
         ),
       );

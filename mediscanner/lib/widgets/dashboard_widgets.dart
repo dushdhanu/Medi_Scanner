@@ -10,9 +10,7 @@ import '../theme/app_theme.dart';
 /// MedScan AI brand mark, and frosted glass quick utility buttons.
 class DashboardHeaderBanner extends StatelessWidget {
   final bool isDark;
-  final bool hasApiKey;
   final ThemeMode currentThemeMode;
-  final VoidCallback onApiKeyTap;
   final VoidCallback onThemeTap;
   final VoidCallback onGuideTap;
   final VoidCallback onEmergencyTap;
@@ -20,9 +18,7 @@ class DashboardHeaderBanner extends StatelessWidget {
   const DashboardHeaderBanner({
     super.key,
     required this.isDark,
-    required this.hasApiKey,
     required this.currentThemeMode,
-    required this.onApiKeyTap,
     required this.onThemeTap,
     required this.onGuideTap,
     required this.onEmergencyTap,
@@ -167,17 +163,6 @@ class DashboardHeaderBanner extends StatelessWidget {
                         ),
                       ),
                       // Frosted Glass Action Icons
-                      _GlassActionButton(
-                        tooltip: hasApiKey
-                            ? 'Gemini API Key Active'
-                            : 'Set Gemini API Key',
-                        icon: Icons.vpn_key_rounded,
-                        badgeColor: hasApiKey
-                            ? const Color(0xFF4ADE80)
-                            : const Color(0xFFFBBF24),
-                        onTap: onApiKeyTap,
-                      ),
-                      const SizedBox(width: 6),
                       _GlassActionButton(
                         tooltip: 'Scanning Tips',
                         icon: Icons.lightbulb_outline_rounded,

@@ -44,5 +44,9 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Environment secrets
+.env
+.env.local
+
 # Widget Preview related
 .widget_preview/

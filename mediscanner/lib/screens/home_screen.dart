@@ -4,12 +4,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import '../models/family_profile.dart';
 import '../models/medicine_analysis_result.dart';
-import '../services/api_key_service.dart';
 import '../services/database_service.dart';
 import '../services/gemini_service.dart';
 import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/api_key_modal.dart';
 import '../widgets/dashboard_widgets.dart';
 import '../widgets/medical_terms_onboarding_modal.dart';
 import '../widgets/scan_guide_sheet.dart';
@@ -31,7 +29,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   final ImagePicker _picker = ImagePicker();
   final ScrollController _scrollController = ScrollController();
 
-  bool _hasApiKey = false;
   bool _isAnalyzing = false;
   String _analysisStatus = '';
 
@@ -77,7 +74,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    _checkApiKey();
     _loadDashboardData();
     _retrieveLostData();
 
@@ -164,15 +160,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  Future<void> _checkApiKey() async {
-    try {
-      final hasKey = await ApiKeyService.hasApiKey();
-      if (mounted) {
-        setState(() => _hasApiKey = hasKey);
-      }
-    } catch (_) {}
-  }
-
   /// Navigate to Vault/History and refresh dashboard metrics upon return
   Future<void> _openHistoryVault({
     String profileId = 'all',
@@ -192,11 +179,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   /// Capture image from Camera or Gallery with automatic optimization
   Future<void> _pickAndAnalyzeImage(ImageSource source) async {
-    if (!_hasApiKey) {
-      final proceed = await _showApiKeyRequiredPrompt();
-      if (!proceed) return;
-    }
-
     try {
       final XFile? pickedFile = await _picker.pickImage(
         source: source,
@@ -261,11 +243,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   /// Start scanning and deciphering a doctor's handwritten prescription
   Future<void> _startPrescriptionScan(ImageSource source) async {
-    if (!_hasApiKey) {
-      final proceed = await _showApiKeyRequiredPrompt();
-      if (!proceed) return;
-    }
-
     try {
       final XFile? file = await _picker.pickImage(
         source: source,
@@ -417,44 +394,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
-  Future<bool> _showApiKeyRequiredPrompt() async {
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
-          children: [
-            Icon(Icons.key_rounded, color: Color(0xFF00696B)),
-            SizedBox(width: 8),
-            Text('API Key Needed'),
-          ],
-        ),
-        content: const Text(
-          'To scan medicine labels using the Google Gemini Vision API, please provide your free API key from Google AI Studio.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF00696B),
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () {
-              Navigator.pop(context, true);
-              ApiKeyModal.show(context, onKeySaved: _checkApiKey);
-            },
-            child: const Text('Set Up Key'),
-          ),
-        ],
-      ),
-    );
-
-    return result ?? false;
-  }
-
   void _showErrorDialog(String message) {
     showDialog(
       context: context,
@@ -472,14 +411,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           style: const TextStyle(fontSize: 14, height: 1.4),
         ),
         actions: [
-          if (message.contains('API key'))
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-                ApiKeyModal.show(context, onKeySaved: _checkApiKey);
-              },
-              child: const Text('Configure API Key'),
-            ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('OK'),
@@ -683,10 +614,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       children: [
                         DashboardHeaderBanner(
                           isDark: isDark,
-                          hasApiKey: _hasApiKey,
                           currentThemeMode: ThemeService.themeModeNotifier.value,
-                          onApiKeyTap: () =>
-                              ApiKeyModal.show(context, onKeySaved: _checkApiKey),
                           onThemeTap: _showThemeSelector,
                           onGuideTap: () => ScanGuideSheet.show(context),
                           onEmergencyTap: () {

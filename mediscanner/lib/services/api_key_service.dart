@@ -1,36 +1,54 @@
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/services.dart' show rootBundle;
 
+/// Loads the Gemini API key directly from the project's root `.env` configuration.
 class ApiKeyService {
-  static const String _keyPrefKey = 'gemini_api_key';
+  // Compile-time key injected via --dart-define-from-file=.env or --dart-define
+  static const String defaultKey =
+      String.fromEnvironment('GEMINI_API_KEY', defaultValue: '');
 
-  // Default fallback key (can be populated by the developer or user in-app)
-  static const String defaultKey = String.fromEnvironment('GEMINI_API_KEY', defaultValue: '');
+  static String? _cachedEnvFileKey;
+  static bool _envLoaded = false;
 
-  /// Get the active API key (from local storage if saved, otherwise default)
-  static Future<String> getApiKey() async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedKey = prefs.getString(_keyPrefKey);
-    if (savedKey != null && savedKey.trim().isNotEmpty) {
-      return savedKey.trim();
+  /// Parse GEMINI_API_KEY directly from the bundled root `.env` file
+  static Future<String> _loadKeyFromEnvAsset() async {
+    if (_envLoaded) return _cachedEnvFileKey ?? '';
+    _envLoaded = true;
+    try {
+      final raw = await rootBundle.loadString('.env');
+      for (final rawLine in raw.split(RegExp(r'\r?\n'))) {
+        final line = rawLine.trim();
+        if (line.isEmpty || line.startsWith('#')) continue;
+        final eqIndex = line.indexOf('=');
+        if (eqIndex <= 0) continue;
+        final k = line.substring(0, eqIndex).trim();
+        if (k == 'GEMINI_API_KEY') {
+          var v = line.substring(eqIndex + 1).trim();
+          if ((v.startsWith('"') && v.endsWith('"')) ||
+              (v.startsWith("'") && v.endsWith("'"))) {
+            v = v.substring(1, v.length - 1).trim();
+          }
+          _cachedEnvFileKey = v;
+          return v;
+        }
+      }
+    } catch (_) {
+      // .env asset not available
     }
-    return defaultKey.trim();
+    return '';
   }
 
-  /// Check whether an API key is available
+  /// Get the active Gemini API key strictly from `.env`
+  static Future<String> getApiKey() async {
+    if (defaultKey.trim().isNotEmpty) {
+      return defaultKey.trim();
+    }
+    final envKey = await _loadKeyFromEnvAsset();
+    return envKey.trim();
+  }
+
+  /// Check whether a Gemini API key is configured in `.env`
   static Future<bool> hasApiKey() async {
     final key = await getApiKey();
     return key.isNotEmpty;
-  }
-
-  /// Save an API key to local storage
-  static Future<bool> saveApiKey(String key) async {
-    final prefs = await SharedPreferences.getInstance();
-    return await prefs.setString(_keyPrefKey, key.trim());
-  }
-
-  /// Remove the stored API key
-  static Future<bool> clearApiKey() async {
-    final prefs = await SharedPreferences.getInstance();
-    return await prefs.remove(_keyPrefKey);
   }
 }

@@ -132,7 +132,7 @@ If the image is NOT a medicine, or is too blurry/dark to recognize anything, set
 
     if (apiKey.isEmpty) {
       throw const GeminiServiceException(
-        'Gemini API key is not configured. Please tap the Settings key icon to enter your free Google AI Studio API key.',
+        'Gemini API key is missing in the .env file. Please verify GEMINI_API_KEY in .env.',
         code: 'MISSING_API_KEY',
       );
     }
@@ -221,7 +221,7 @@ If the image is NOT a medicine, or is too blurry/dark to recognize anything, set
 
           if (msg.contains('api_key') || msg.contains('unauthorized') || msg.contains('invalid api key')) {
             throw const GeminiServiceException(
-              'The provided Google Gemini API key is invalid or unauthorized. Please verify your key in Settings.',
+              'The configured Gemini API key in .env is invalid or unauthorized.',
               code: 'INVALID_API_KEY',
             );
           } else if (msg.contains('quota') || msg.contains('resource_exhausted') || msg.contains('rate limit')) {
@@ -273,7 +273,7 @@ If the image is NOT a medicine, or is too blurry/dark to recognize anything, set
 
     if (apiKey.isEmpty) {
       throw const GeminiServiceException(
-        'Please configure your Gemini API Key in Settings first.',
+        'Gemini API key is missing in the .env file. Please verify GEMINI_API_KEY in .env.',
         code: 'MISSING_API_KEY',
       );
     }
@@ -378,7 +378,7 @@ Finish with a clear medical disclaimer.
 
     if (apiKey.isEmpty) {
       throw const GeminiServiceException(
-        'Please configure your Gemini API Key in Settings first.',
+        'Gemini API key is missing in the .env file. Please verify GEMINI_API_KEY in .env.',
         code: 'MISSING_API_KEY',
       );
     }
