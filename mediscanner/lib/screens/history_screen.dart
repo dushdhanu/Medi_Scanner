@@ -88,7 +88,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               title: Row(
                 children: const [
-                  Icon(Icons.fingerprint_rounded, color: Color(0xFF00696B), size: 26),
+                  Icon(Icons.fingerprint_rounded, color: Color(0xFF2563EB), size: 26),
                   SizedBox(width: 8),
                   Text('Biometric Security'),
                 ],
@@ -110,7 +110,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       style: TextStyle(fontSize: 12, color: isSupported ? Colors.grey : Colors.redAccent),
                     ),
                     value: current,
-                    activeThumbColor: const Color(0xFF00696B),
+                    activeThumbColor: const Color(0xFF2563EB),
                     onChanged: isSupported
                         ? (val) async {
                             if (val) {
@@ -172,7 +172,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Row(
             children: const [
-              Icon(Icons.person_add_rounded, color: Color(0xFF00696B)),
+              Icon(Icons.person_add_rounded, color: Color(0xFF2563EB)),
               SizedBox(width: 8),
               Text('Add Family Member'),
             ],
@@ -228,7 +228,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF00696B),
+                backgroundColor: const Color(0xFF2563EB),
                 foregroundColor: Colors.white,
               ),
               onPressed: () async {
@@ -364,13 +364,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ),
             Row(
               children: [
-                const Icon(Icons.storage_rounded, size: 12, color: Color(0xFF00696B)),
+                const Icon(Icons.storage_rounded, size: 12, color: Color(0xFF2563EB)),
                 const SizedBox(width: 4),
                 Text(
                   'Local SQLite DB • $_totalCount saved',
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 11,
-                    color: const Color(0xFF00696B),
+                    color: const Color(0xFF2563EB),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -383,7 +383,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           IconButton(
             icon: Icon(
               _biometricEnabled ? Icons.fingerprint_rounded : Icons.fingerprint_outlined,
-              color: _biometricEnabled ? const Color(0xFF00696B) : Colors.grey,
+              color: _biometricEnabled ? const Color(0xFF2563EB) : Colors.grey,
             ),
             tooltip: 'Biometric Lock Settings',
             onPressed: _showBiometricSettingsDialog,
@@ -539,10 +539,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: const Color(0xFF00696B).withValues(alpha: 0.12),
+                color: const Color(0xFF2563EB).withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.fingerprint_rounded, size: 72, color: Color(0xFF00696B)),
+              child: const Icon(Icons.fingerprint_rounded, size: 72, color: Color(0xFF2563EB)),
             ),
             const SizedBox(height: 24),
             Text(
@@ -558,7 +558,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             const SizedBox(height: 28),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF00696B),
+                backgroundColor: const Color(0xFF2563EB),
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -585,7 +585,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             showCheckmark: false,
             avatar: const Icon(Icons.groups_rounded, size: 16),
             label: const Text('All / සියල්ල'),
-            selectedColor: const Color(0xFF00696B),
+            selectedColor: const Color(0xFF2563EB),
             labelStyle: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
@@ -626,9 +626,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
           // Add Member Button Chip
           ActionChip(
-            avatar: const Icon(Icons.add_rounded, size: 16, color: Color(0xFF00696B)),
+            avatar: const Icon(Icons.add_rounded, size: 16, color: Color(0xFF2563EB)),
             label: const Text('+ Member'),
-            labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF00696B)),
+            labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
             onPressed: _showAddProfileDialog,
           ),
         ],
@@ -692,10 +692,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       : Container(
                           width: 58,
                           height: 58,
-                          color: const Color(0xFF00696B).withValues(alpha: 0.1),
+                          color: const Color(0xFF2563EB).withValues(alpha: 0.1),
                           child: const Icon(
                             Icons.medication_rounded,
-                            color: Color(0xFF00696B),
+                            color: Color(0xFF2563EB),
                             size: 28,
                           ),
                         ),
@@ -751,7 +751,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         item.sinhala.brandName,
                         style: GoogleFonts.notoSansSinhala(
                           fontSize: 12,
-                          color: const Color(0xFF00696B),
+                          color: const Color(0xFF2563EB),
                           fontWeight: FontWeight.w600,
                         ),
                         maxLines: 1,
@@ -827,7 +827,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               decoration: BoxDecoration(
                                 color: (item.remainingPills! <= 2)
                                     ? Colors.red.withValues(alpha: 0.15)
-                                    : const Color(0xFF00696B).withValues(alpha: 0.12),
+                                    : const Color(0xFF2563EB).withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Row(
@@ -836,7 +836,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                 Icon(
                                   Icons.inventory_2_outlined,
                                   size: 11,
-                                  color: (item.remainingPills! <= 2) ? Colors.redAccent : const Color(0xFF00696B),
+                                  color: (item.remainingPills! <= 2) ? Colors.redAccent : const Color(0xFF2563EB),
                                 ),
                                 const SizedBox(width: 3),
                                 Text(
@@ -844,7 +844,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
-                                    color: (item.remainingPills! <= 2) ? Colors.redAccent : const Color(0xFF00696B),
+                                    color: (item.remainingPills! <= 2) ? Colors.redAccent : const Color(0xFF2563EB),
                                   ),
                                 ),
                               ],
@@ -871,7 +871,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 visualDensity: VisualDensity.compact,
                 icon: const Icon(
                   Icons.picture_as_pdf_rounded,
-                  color: Color(0xFF00696B),
+                  color: Color(0xFF2563EB),
                   size: 20,
                 ),
                 tooltip: 'PDF Report / වාර්තාව',

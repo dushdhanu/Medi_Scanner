@@ -73,20 +73,72 @@ class NotificationService {
     } catch (_) {}
   }
 
-  /// Schedule a medicine reminder
+  /// Schedule a daily repeating medicine reminder notification
   Future<void> scheduleMedicineReminder({
     required int id,
     required String medicineName,
     required String doseTimeLabel,
     required int hour,
     required int minute,
+    bool showConfirmation = true,
   }) async {
     await init();
-    await showInstantNotification(
-      id: id,
-      title: 'Reminder Set: $medicineName',
-      body: 'Scheduled daily for $doseTimeLabel at ${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}',
-    );
+    final timeStr =
+        '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+
+    // Attempt to schedule repeating daily OS notification
+    try {
+      final now = tz.TZDateTime.now(tz.local);
+      var scheduledDate = tz.TZDateTime(
+        tz.local,
+        now.year,
+        now.month,
+        now.day,
+        hour,
+        minute,
+      );
+      if (scheduledDate.isBefore(now)) {
+        scheduledDate = scheduledDate.add(const Duration(days: 1));
+      }
+
+      await _notificationsPlugin.zonedSchedule(
+        id,
+        '💊 Dose Reminder: $medicineName',
+        '$doseTimeLabel ($timeStr) • ඖෂධය ලබා ගැනීමේ වේලාවයි',
+        scheduledDate,
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'med_scan_reminders',
+            'Medicine Reminders',
+            channelDescription: 'Notifications for medicine dosage schedules',
+            importance: Importance.high,
+            priority: Priority.high,
+            icon: '@mipmap/ic_launcher',
+          ),
+          iOS: DarwinNotificationDetails(),
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+    } catch (_) {}
+
+    if (showConfirmation) {
+      await showInstantNotification(
+        id: id + 500000,
+        title: 'Reminder Set: $medicineName',
+        body: 'Scheduled daily for $doseTimeLabel at $timeStr',
+      );
+    }
+  }
+
+  /// Cancel a previously scheduled notification by ID
+  Future<void> cancelReminder(int id) async {
+    await init();
+    try {
+      await _notificationsPlugin.cancel(id);
+    } catch (_) {}
   }
 
   /// Schedule 30-day and 7-day expiry alerts for a medicine

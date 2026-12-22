@@ -2,16 +2,18 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../models/dose_reminder.dart';
 import '../models/family_profile.dart';
 import '../models/medicine_analysis_result.dart';
 import '../theme/app_theme.dart';
 
-/// Top curved hero header with dynamic bilingual greeting, ambient glowing orbs,
-/// MedScan AI brand mark, and frosted glass quick utility buttons.
+/// Top curved hero header with Light Blue + White + Purple gradient,
+/// dynamic bilingual greeting, and an instant 1-tap Light / Dark mode switcher pill.
 class DashboardHeaderBanner extends StatelessWidget {
   final bool isDark;
   final ThemeMode currentThemeMode;
-  final VoidCallback onThemeTap;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
+  final VoidCallback onThemeSettingsTap;
   final VoidCallback onGuideTap;
   final VoidCallback onEmergencyTap;
 
@@ -19,7 +21,8 @@ class DashboardHeaderBanner extends StatelessWidget {
     super.key,
     required this.isDark,
     required this.currentThemeMode,
-    required this.onThemeTap,
+    required this.onThemeModeChanged,
+    required this.onThemeSettingsTap,
     required this.onGuideTap,
     required this.onEmergencyTap,
   });
@@ -40,6 +43,14 @@ class DashboardHeaderBanner extends StatelessWidget {
     final (greetEn, greetSi, greetIcon) = _getTimeGreeting();
     final topPadding = MediaQuery.of(context).padding.top;
 
+    final headerTitleColor = isDark ? const Color(0xFFF3F6FF) : const Color(0xFF16233B);
+    final headerSubColor = isDark
+        ? const Color(0xFFA5B4FC)
+        : const Color(0xFF3B5BDB);
+    final headerBodyColor = isDark
+        ? const Color(0xFFC7D2FE).withValues(alpha: 0.9)
+        : const Color(0xFF4B5B78);
+
     return Container(
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(20, topPadding + 14, 20, 56),
@@ -47,14 +58,14 @@ class DashboardHeaderBanner extends StatelessWidget {
         gradient: LinearGradient(
           colors: isDark
               ? const [
-                  Color(0xFF172554), // Deep Twilight Indigo
-                  Color(0xFF1E3A5F), // Velvet Sapphire
-                  Color(0xFF155E75), // Calm Ocean Mist
+                  Color(0xFF132245), // Midnight Light-Blue
+                  Color(0xFF1D2C52), // Frosted Blue-White Mist
+                  Color(0xFF2D1E54), // Velvet Royal Purple
                 ]
               : const [
-                  Color(0xFF0F6273), // Serene Ocean Teal
-                  Color(0xFF167B8E), // Calm Lagoon
-                  Color(0xFF288EBF), // Soft Cerulean Sky
+                  Color(0xFFD6EEFF), // Soft Light Blue (ලා නිල්)
+                  Color(0xFFF9FBFF), // Pure Cloud White (සුදු)
+                  Color(0xFFECE2FF), // Soft Pastel Purple (දම්)
                 ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -63,10 +74,16 @@ class DashboardHeaderBanner extends StatelessWidget {
           bottomLeft: Radius.circular(34),
           bottomRight: Radius.circular(34),
         ),
+        border: Border(
+          bottom: BorderSide(
+            color: isDark ? const Color(0xFF34416B) : const Color(0xFFD9E1FA),
+            width: 1.2,
+          ),
+        ),
         boxShadow: [
           BoxShadow(
-            color: (isDark ? const Color(0xFF020617) : const Color(0xFF0F6273))
-                .withValues(alpha: isDark ? 0.5 : 0.22),
+            color: (isDark ? const Color(0xFF050A18) : const Color(0xFF4F46E5))
+                .withValues(alpha: isDark ? 0.45 : 0.08),
             blurRadius: 24,
             offset: const Offset(0, 10),
           ),
@@ -78,18 +95,18 @@ class DashboardHeaderBanner extends StatelessWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              // Soft ambient glowing decorative circles
+              // Soft ambient Blue + Purple decorative clouds
               Positioned(
                 right: -36,
                 top: -32,
                 child: IgnorePointer(
                   child: Container(
-                    width: 150,
-                    height: 150,
+                    width: 155,
+                    height: 155,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: const Color(0xFF38BDF8)
-                          .withValues(alpha: isDark ? 0.08 : 0.14),
+                      color: const Color(0xFF60A5FA)
+                          .withValues(alpha: isDark ? 0.1 : 0.16),
                     ),
                   ),
                 ),
@@ -99,12 +116,12 @@ class DashboardHeaderBanner extends StatelessWidget {
                 bottom: -44,
                 child: IgnorePointer(
                   child: Container(
-                    width: 120,
-                    height: 120,
+                    width: 130,
+                    height: 130,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: const Color(0xFF818CF8)
-                          .withValues(alpha: isDark ? 0.1 : 0.14),
+                      color: const Color(0xFFA78BFA)
+                          .withValues(alpha: isDark ? 0.12 : 0.16),
                     ),
                   ),
                 ),
@@ -113,18 +130,34 @@ class DashboardHeaderBanner extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Brand + Utility Icon Row
+                  // Brand + 1-Tap Light/Dark Pill + Utility Icons Row
                   Row(
                     children: [
+                      // Blue + White Brand Badge
                       Container(
                         padding: const EdgeInsets.all(9),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.16),
+                          gradient: const LinearGradient(
+                            colors: [
+                              Color(0xFF1D4ED8),
+                              Color(0xFF38BDF8),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.26),
-                            width: 1,
+                            color: Colors.white.withValues(alpha: 0.75),
+                            width: 1.3,
                           ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF2563EB)
+                                  .withValues(alpha: 0.28),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
                         child: const Icon(
                           Icons.document_scanner_rounded,
@@ -143,7 +176,7 @@ class DashboardHeaderBanner extends StatelessWidget {
                               style: GoogleFonts.plusJakartaSans(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 18,
-                                color: Colors.white,
+                                color: headerTitleColor,
                                 letterSpacing: -0.3,
                               ),
                               maxLines: 1,
@@ -153,8 +186,8 @@ class DashboardHeaderBanner extends StatelessWidget {
                               'ඖෂධ හඳුනාගැනීමේ සහායක',
                               style: GoogleFonts.notoSansSinhala(
                                 fontSize: 10.5,
-                                color: const Color(0xFFE0F2FE),
-                                fontWeight: FontWeight.w500,
+                                color: headerSubColor,
+                                fontWeight: FontWeight.w600,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -162,29 +195,26 @@ class DashboardHeaderBanner extends StatelessWidget {
                           ],
                         ),
                       ),
-                      // Frosted Glass Action Icons
+
+                      // 1-Tap Light / Dark Mode Switch Pill
+                      _LightDarkTogglePill(
+                        isDark: isDark,
+                        onSelectLight: () => onThemeModeChanged(ThemeMode.light),
+                        onSelectDark: () => onThemeModeChanged(ThemeMode.dark),
+                        onLongPress: onThemeSettingsTap,
+                      ),
+                      const SizedBox(width: 6),
                       _GlassActionButton(
+                        isDark: isDark,
                         tooltip: 'Scanning Tips',
                         icon: Icons.lightbulb_outline_rounded,
                         onTap: onGuideTap,
                       ),
                       const SizedBox(width: 6),
                       _GlassActionButton(
-                        tooltip: 'Theme Mode',
-                        icon: currentThemeMode == ThemeMode.dark
-                            ? Icons.dark_mode_rounded
-                            : (currentThemeMode == ThemeMode.light
-                                ? Icons.light_mode_rounded
-                                : Icons.brightness_auto_rounded),
-                        onTap: onThemeTap,
-                      ),
-                      const SizedBox(width: 6),
-                      _GlassActionButton(
+                        isDark: isDark,
                         tooltip: 'Emergency Hotlines (1990)',
                         icon: Icons.emergency_rounded,
-                        iconColor: const Color(0xFFFECDD3),
-                        fillColor:
-                            const Color(0xFFE11D48).withValues(alpha: 0.32),
                         onTap: onEmergencyTap,
                       ),
                     ],
@@ -196,24 +226,33 @@ class DashboardHeaderBanner extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.14),
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.12)
+                          : Colors.white.withValues(alpha: 0.88),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.22),
+                        color: isDark
+                            ? const Color(0xFF60A5FA).withValues(alpha: 0.35)
+                            : const Color(0xFFD0DDFB),
                       ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(greetIcon,
-                            size: 14, color: const Color(0xFFFDE68A)),
+                        Icon(
+                          greetIcon,
+                          size: 14,
+                          color: isDark
+                              ? const Color(0xFFFDE68A)
+                              : const Color(0xFF2563EB),
+                        ),
                         const SizedBox(width: 6),
                         Text(
                           '$greetEn • $greetSi',
                           style: GoogleFonts.notoSansSinhala(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                            color: headerTitleColor,
                           ),
                         ),
                       ],
@@ -225,7 +264,7 @@ class DashboardHeaderBanner extends StatelessWidget {
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
-                      color: Colors.white,
+                      color: headerTitleColor,
                       height: 1.2,
                       letterSpacing: -0.4,
                     ),
@@ -235,7 +274,7 @@ class DashboardHeaderBanner extends StatelessWidget {
                     'පෙති, බිබිලි තීරු, සිරප් හෝ වෛද්‍ය බෙහෙත් තිණ්ඩු සිංහලෙන් සහ ඉංග්‍රීසියෙන් ක්ෂණිකව හඳුනාගන්න.',
                     style: GoogleFonts.notoSansSinhala(
                       fontSize: 12,
-                      color: Colors.white.withValues(alpha: 0.9),
+                      color: headerBodyColor,
                       height: 1.4,
                     ),
                   ),
@@ -249,29 +288,151 @@ class DashboardHeaderBanner extends StatelessWidget {
   }
 }
 
-class _GlassActionButton extends StatelessWidget {
-  final String tooltip;
-  final IconData icon;
-  final Color? iconColor;
-  final Color? fillColor;
-  final Color? badgeColor;
-  final VoidCallback onTap;
+/// Interactive 1-Tap Light & Dark Mode Toggle Pill with animated Blue+White active indicator.
+class _LightDarkTogglePill extends StatelessWidget {
+  final bool isDark;
+  final VoidCallback onSelectLight;
+  final VoidCallback onSelectDark;
+  final VoidCallback onLongPress;
 
-  const _GlassActionButton({
-    required this.tooltip,
-    required this.icon,
-    this.iconColor,
-    this.fillColor,
-    this.badgeColor,
-    required this.onTap,
+  const _LightDarkTogglePill({
+    required this.isDark,
+    required this.onSelectLight,
+    required this.onSelectDark,
+    required this.onLongPress,
   });
 
   @override
   Widget build(BuildContext context) {
     return Tooltip(
+      message: 'Switch Light / Dark Mode',
+      child: GestureDetector(
+        onLongPress: onLongPress,
+        child: Container(
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            color: isDark
+                ? const Color(0xFF0E1629).withValues(alpha: 0.72)
+                : Colors.white.withValues(alpha: 0.88),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: isDark
+                  ? const Color(0xFF475582)
+                  : const Color(0xFFCDE0FA),
+              width: 1.1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF2563EB).withValues(alpha: isDark ? 0.18 : 0.08),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _ThemePillButton(
+                isSelected: !isDark,
+                icon: Icons.light_mode_rounded,
+                activeGradient: const [Color(0xFF2563EB), Color(0xFF60A5FA)],
+                inactiveColor: const Color(0xFF94A3B8),
+                onTap: onSelectLight,
+              ),
+              const SizedBox(width: 2),
+              _ThemePillButton(
+                isSelected: isDark,
+                icon: Icons.dark_mode_rounded,
+                activeGradient: const [Color(0xFF1D4ED8), Color(0xFF60A5FA)],
+                inactiveColor: const Color(0xFF64748B),
+                onTap: onSelectDark,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ThemePillButton extends StatelessWidget {
+  final bool isSelected;
+  final IconData icon;
+  final List<Color> activeGradient;
+  final Color inactiveColor;
+  final VoidCallback onTap;
+
+  const _ThemePillButton({
+    required this.isSelected,
+    required this.icon,
+    required this.activeGradient,
+    required this.inactiveColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+        width: 30,
+        height: 30,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          gradient: isSelected
+              ? LinearGradient(
+                  colors: activeGradient,
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                )
+              : null,
+          borderRadius: BorderRadius.circular(14),
+          border: isSelected
+              ? Border.all(
+                  color: Colors.white.withValues(alpha: 0.7),
+                  width: 1,
+                )
+              : null,
+        ),
+        child: Icon(
+          icon,
+          size: 16,
+          color: isSelected ? Colors.white : inactiveColor,
+        ),
+      ),
+    );
+  }
+}
+
+class _GlassActionButton extends StatelessWidget {
+  final bool isDark;
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  const _GlassActionButton({
+    required this.isDark,
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final defaultFill = isDark
+        ? Colors.white.withValues(alpha: 0.13)
+        : Colors.white.withValues(alpha: 0.88);
+    final defaultIconColor = isDark ? Colors.white : const Color(0xFF2563EB);
+    final borderColor = isDark
+        ? const Color(0xFF475582)
+        : const Color(0xFFD2E0FA);
+
+    return Tooltip(
       message: tooltip,
       child: Material(
-        color: fillColor ?? Colors.white.withValues(alpha: 0.15),
+        color: defaultFill,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -282,33 +443,9 @@ class _GlassActionButton extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.22),
-              ),
+              border: Border.all(color: borderColor),
             ),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Icon(icon, color: iconColor ?? Colors.white, size: 19),
-                if (badgeColor != null)
-                  Positioned(
-                    right: -3,
-                    top: -3,
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: badgeColor,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: const Color(0xFF1E3A5F),
-                          width: 1.2,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+            child: Icon(icon, color: defaultIconColor, size: 19),
           ),
         ),
       ),
@@ -316,7 +453,7 @@ class _GlassActionButton extends StatelessWidget {
   }
 }
 
-/// Floating 3-metric Health Vault KPI Strip overlapping the header bottom.
+/// Floating 3-metric Health Vault KPI Strip in Light Blue + White + Purple gradient.
 class HealthStatsStrip extends StatelessWidget {
   final bool isDark;
   final int savedCount;
@@ -335,22 +472,21 @@ class HealthStatsStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cardColor = AppTheme.getCard(isDark);
-    final borderColor = AppTheme.getBorder(isDark);
-
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 780),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
           decoration: BoxDecoration(
-            color: cardColor,
+            gradient: AppTheme.getBlockGradient(isDark),
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: borderColor, width: 1.1),
+            border: Border.all(color: AppTheme.getBorder(isDark), width: 1.2),
             boxShadow: [
               BoxShadow(
-                color: (isDark ? const Color(0xFF020617) : const Color(0xFF1E293B))
-                    .withValues(alpha: isDark ? 0.42 : 0.08),
+                color: (isDark
+                        ? const Color(0xFF040814)
+                        : const Color(0xFF3B82F6))
+                    .withValues(alpha: isDark ? 0.42 : 0.1),
                 blurRadius: 22,
                 offset: const Offset(0, 8),
               ),
@@ -362,8 +498,8 @@ class HealthStatsStrip extends StatelessWidget {
                 child: _StatPill(
                   icon: Icons.medication_rounded,
                   accent: isDark
-                      ? const Color(0xFF2DD4BF)
-                      : const Color(0xFF0F766E),
+                      ? const Color(0xFF60A5FA)
+                      : const Color(0xFF2563EB),
                   value: '$savedCount',
                   labelEn: 'Saved Meds',
                   labelSi: 'සුරැකි ඖෂධ',
@@ -376,8 +512,8 @@ class HealthStatsStrip extends StatelessWidget {
                 child: _StatPill(
                   icon: Icons.family_restroom_rounded,
                   accent: isDark
-                      ? const Color(0xFF38BDF8)
-                      : const Color(0xFF0284C7),
+                      ? const Color(0xFFA78BFA)
+                      : const Color(0xFF7C3AED),
                   value: '$profileCount',
                   labelEn: 'Family',
                   labelSi: 'පවුලේ අය',
@@ -394,8 +530,8 @@ class HealthStatsStrip extends StatelessWidget {
                   accent: alertCount > 0
                       ? const Color(0xFFF59E0B)
                       : (isDark
-                          ? const Color(0xFF4ADE80)
-                          : const Color(0xFF16A34A)),
+                          ? const Color(0xFF38BDF8)
+                          : const Color(0xFF0284C7)),
                   value: alertCount > 0 ? '$alertCount' : 'Safe',
                   labelEn: alertCount > 0 ? 'Alerts' : 'Vault Status',
                   labelSi: alertCount > 0 ? 'අවධානයට' : 'ආරක්ෂිතයි',
@@ -502,8 +638,9 @@ class _StatPill extends StatelessWidget {
   }
 }
 
-/// Centerpiece Interactive AI Scanner Studio Card with animated laser scan line,
-/// glowing breathing brackets, and direct Camera Scan & Gallery CTAs.
+/// Centerpiece Interactive AI Scanner Studio Block:
+/// Block surface = Light Blue + White + Purple mix;
+/// Animated laser, breathing camera orb & Camera Scan button = Blue + White mix.
 class AiScannerStudioCard extends StatelessWidget {
   final bool isDark;
   final Animation<double> pulseAnimation;
@@ -522,47 +659,50 @@ class AiScannerStudioCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = AppTheme.getPrimary(isDark);
-    final secondary = AppTheme.getSecondary(isDark);
+    final blueAccent = isDark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB);
+    final skyAccent = isDark ? const Color(0xFF93C5FD) : const Color(0xFF38BDF8);
 
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppTheme.getCard(isDark),
+        gradient: AppTheme.getBlockGradient(isDark),
         borderRadius: BorderRadius.circular(26),
         border: Border.all(
           color: AppTheme.getBorder(isDark),
-          width: 1.2,
+          width: 1.3,
         ),
         boxShadow: [
           BoxShadow(
-            color: (isDark ? const Color(0xFF020617) : const Color(0xFF1E293B))
-                .withValues(alpha: isDark ? 0.35 : 0.06),
-            blurRadius: 22,
-            offset: const Offset(0, 8),
+            color: (isDark ? const Color(0xFF040814) : const Color(0xFF6366F1))
+                .withValues(alpha: isDark ? 0.38 : 0.09),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Top AI Vision Status Bar
+          // Top AI Vision Status Bar (Blue + White pill)
           Row(
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: isDark
-                        ? const [Color(0xFF0284C7), Color(0xFF0D9488)]
-                        : const [Color(0xFF0F6273), Color(0xFF0284C7)],
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF1D4ED8), Color(0xFF38BDF8)],
                   ),
                   borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.65),
+                    width: 1,
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 12),
+                    const Icon(Icons.auto_awesome_rounded,
+                        color: Colors.white, size: 12),
                     const SizedBox(width: 5),
                     Text(
                       'GEMINI VISION AI',
@@ -580,9 +720,13 @@ class AiScannerStudioCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: (isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A))
-                      .withValues(alpha: isDark ? 0.16 : 0.1),
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.1)
+                      : Colors.white.withValues(alpha: 0.85),
                   borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: blueAccent.withValues(alpha: 0.28),
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -591,7 +735,7 @@ class AiScannerStudioCard extends StatelessWidget {
                       width: 6,
                       height: 6,
                       decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A),
+                        color: blueAccent,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -601,7 +745,7 @@ class AiScannerStudioCard extends StatelessWidget {
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
-                        color: isDark ? const Color(0xFF86EFAC) : const Color(0xFF15803D),
+                        color: blueAccent,
                       ),
                     ),
                   ],
@@ -611,52 +755,65 @@ class AiScannerStudioCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
 
-          // Interactive Viewfinder Preview Box
+          // Interactive Viewfinder Preview Box (Light Blue + White + Purple mist)
           GestureDetector(
             onTap: onCameraScan,
             child: Container(
-              height: 162,
+              height: 164,
               width: double.infinity,
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: isDark
-                      ? const [Color(0xFF131D31), Color(0xFF18263F)]
-                      : const [Color(0xFFF0F6FC), Color(0xFFEAF6F6)],
+                      ? const [
+                          Color(0xFF111C38),
+                          Color(0xFF1A284B),
+                          Color(0xFF231A44),
+                        ]
+                      : const [
+                          Color(0xFFEAF5FF),
+                          Color(0xFFFFFFFF),
+                          Color(0xFFF3ECFF),
+                        ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: primary.withValues(alpha: isDark ? 0.24 : 0.18),
+                  color: blueAccent.withValues(alpha: isDark ? 0.35 : 0.25),
+                  width: 1.2,
                 ),
               ),
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  // Animated laser scan sweep
+                  // Animated Blue + White Luminous Laser Scan Beam
                   AnimatedBuilder(
                     animation: scanLineAnimation,
                     builder: (context, _) {
                       return Positioned(
-                        top: 14 + (scanLineAnimation.value * 126),
-                        left: 20,
-                        right: 20,
+                        top: 14 + (scanLineAnimation.value * 128),
+                        left: 18,
+                        right: 18,
                         child: Container(
-                          height: 2.2,
+                          height: 3.0,
                           decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(4),
                             gradient: LinearGradient(
                               colors: [
-                                primary.withValues(alpha: 0.0),
-                                primary.withValues(alpha: 0.72),
-                                primary.withValues(alpha: 0.0),
+                                skyAccent.withValues(alpha: 0.0),
+                                blueAccent.withValues(alpha: 0.9),
+                                Colors.white,
+                                blueAccent.withValues(alpha: 0.9),
+                                skyAccent.withValues(alpha: 0.0),
                               ],
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: primary.withValues(alpha: 0.3),
-                                blurRadius: 8,
-                                spreadRadius: 0.5,
+                                color: const Color(0xFF38BDF8)
+                                    .withValues(alpha: 0.55),
+                                blurRadius: 12,
+                                spreadRadius: 1,
                               ),
                             ],
                           ),
@@ -665,14 +822,14 @@ class AiScannerStudioCard extends StatelessWidget {
                     },
                   ),
 
-                  // 4 Viewfinder Corner Brackets
+                  // 4 Viewfinder Corner Brackets (Blue + White glow)
                   Positioned(
                     top: 12,
                     left: 12,
                     child: _ViewfinderCorner(
                       isTop: true,
                       isLeft: true,
-                      color: primary.withValues(alpha: 0.8),
+                      color: blueAccent,
                     ),
                   ),
                   Positioned(
@@ -681,7 +838,7 @@ class AiScannerStudioCard extends StatelessWidget {
                     child: _ViewfinderCorner(
                       isTop: true,
                       isLeft: false,
-                      color: primary.withValues(alpha: 0.8),
+                      color: blueAccent,
                     ),
                   ),
                   Positioned(
@@ -690,7 +847,7 @@ class AiScannerStudioCard extends StatelessWidget {
                     child: _ViewfinderCorner(
                       isTop: false,
                       isLeft: true,
-                      color: primary.withValues(alpha: 0.8),
+                      color: blueAccent,
                     ),
                   ),
                   Positioned(
@@ -699,11 +856,11 @@ class AiScannerStudioCard extends StatelessWidget {
                     child: _ViewfinderCorner(
                       isTop: false,
                       isLeft: false,
-                      color: primary.withValues(alpha: 0.8),
+                      color: blueAccent,
                     ),
                   ),
 
-                  // Breathing Center Icon & Label
+                  // Breathing Blue + White Center Camera Orb
                   Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -712,18 +869,25 @@ class AiScannerStudioCard extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.all(15),
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: isDark
-                                  ? const [Color(0xFF0EA5E9), Color(0xFF14B8A6)]
-                                  : const [Color(0xFF0F6273), Color(0xFF0284C7)],
+                            gradient: const LinearGradient(
+                              colors: [
+                                Color(0xFF1D4ED8),
+                                Color(0xFF3B82F6),
+                                Color(0xFFBAE6FD),
+                              ],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
                             shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              width: 2.2,
+                            ),
                             boxShadow: [
                               BoxShadow(
-                                color: primary.withValues(alpha: 0.3),
-                                blurRadius: 16,
+                                color: const Color(0xFF3B82F6)
+                                    .withValues(alpha: 0.38),
+                                blurRadius: 18,
                                 offset: const Offset(0, 6),
                               ),
                             ],
@@ -770,27 +934,52 @@ class AiScannerStudioCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
 
-          // Primary Capture Buttons (Camera Scan + Gallery)
+          // Primary Capture Buttons: Animated Blue + White Shimmer Camera Button & White-Blue Gallery Button
           Row(
             children: [
               Expanded(
                 flex: 3,
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: isDark
-                          ? const [Color(0xFF0EA5E9), Color(0xFF14B8A6)]
-                          : const [Color(0xFF0F6273), Color(0xFF0284C7)],
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: secondary.withValues(alpha: isDark ? 0.25 : 0.22),
-                        blurRadius: 12,
-                        offset: const Offset(0, 5),
+                child: AnimatedBuilder(
+                  animation: scanLineAnimation,
+                  builder: (context, child) {
+                    final sweep = -1.2 + (scanLineAnimation.value * 2.4);
+                    return Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: const [
+                            Color(0xFF1D4ED8), // Deep Royal Blue
+                            Color(0xFF2563EB), // Vibrant Blue
+                            Color(0xFF93C5FD), // White-Blue Gloss Peak
+                            Color(0xFF2563EB), // Vibrant Blue
+                            Color(0xFF0284C7), // Sky Blue
+                          ],
+                          stops: [
+                            0.0,
+                            (sweep - 0.25).clamp(0.0, 1.0),
+                            sweep.clamp(0.0, 1.0),
+                            (sweep + 0.25).clamp(0.0, 1.0),
+                            1.0,
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: isDark ? 0.45 : 0.7),
+                          width: 1.3,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF2563EB)
+                                .withValues(alpha: isDark ? 0.38 : 0.28),
+                            blurRadius: 14,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                      child: child,
+                    );
+                  },
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.transparent,
@@ -816,30 +1005,41 @@ class AiScannerStudioCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 flex: 2,
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: primary,
-                    backgroundColor: isDark
-                        ? const Color(0xFF162033)
-                        : primary.withValues(alpha: 0.06),
-                    side: BorderSide(
-                      color: isDark
-                          ? const Color(0xFF334155)
-                          : primary.withValues(alpha: 0.45),
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: isDark
+                          ? const [Color(0xFF1B2E54), Color(0xFF223866)]
+                          : const [Color(0xFFFFFFFF), Color(0xFFDCF0FF)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: blueAccent.withValues(alpha: isDark ? 0.55 : 0.4),
                       width: 1.4,
                     ),
-                    padding: const EdgeInsets.symmetric(vertical: 15),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
                   ),
-                  onPressed: onGalleryScan,
-                  icon: const Icon(Icons.photo_library_rounded, size: 19),
-                  label: Text(
-                    'Gallery',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14.5,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: isDark
+                          ? const Color(0xFFDBEAFE)
+                          : const Color(0xFF1D4ED8),
+                      backgroundColor: Colors.transparent,
+                      side: BorderSide.none,
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    onPressed: onGalleryScan,
+                    icon: const Icon(Icons.photo_library_rounded, size: 19),
+                    label: Text(
+                      'Gallery',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14.5,
+                      ),
                     ),
                   ),
                 ),
@@ -876,20 +1076,24 @@ class _ViewfinderCorner extends StatelessWidget {
           topLeft: isTop && isLeft ? const Radius.circular(6) : Radius.zero,
           topRight: isTop && !isLeft ? const Radius.circular(6) : Radius.zero,
           bottomLeft: !isTop && isLeft ? const Radius.circular(6) : Radius.zero,
-          bottomRight: !isTop && !isLeft ? const Radius.circular(6) : Radius.zero,
+          bottomRight:
+              !isTop && !isLeft ? const Radius.circular(6) : Radius.zero,
         ),
         border: Border(
           top: isTop ? BorderSide(color: color, width: thickness) : BorderSide.none,
-          bottom: !isTop ? BorderSide(color: color, width: thickness) : BorderSide.none,
-          left: isLeft ? BorderSide(color: color, width: thickness) : BorderSide.none,
-          right: !isLeft ? BorderSide(color: color, width: thickness) : BorderSide.none,
+          bottom:
+              !isTop ? BorderSide(color: color, width: thickness) : BorderSide.none,
+          left:
+              isLeft ? BorderSide(color: color, width: thickness) : BorderSide.none,
+          right:
+              !isLeft ? BorderSide(color: color, width: thickness) : BorderSide.none,
         ),
       ),
     );
   }
 }
 
-/// Charming color-coded Bento Tool Tile for the 2x2 Smart Clinical Tools Grid.
+/// Charming Bento Tool Block in Light Blue + White + Purple gradient mix.
 class BentoToolCard extends StatelessWidget {
   final bool isDark;
   final String titleEn;
@@ -920,16 +1124,33 @@ class BentoToolCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? tintDark : tintLight,
+        gradient: LinearGradient(
+          colors: isDark
+              ? [
+                  const Color(0xFF162544), // Light-blue dark base
+                  const Color(0xFF1E2B4A), // Frosted white-mist mid
+                  tintDark, // Velvet purple/accent end
+                ]
+              : [
+                  const Color(0xFFE6F3FF), // Soft Light Blue (ලා නිල්)
+                  const Color(0xFFFFFFFF), // Cloud White (සුදු)
+                  tintLight, // Soft Pastel Purple/Tint (දම්)
+                ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: accent.withValues(alpha: isDark ? 0.3 : 0.2),
+          color: isDark
+              ? const Color(0xFF394670)
+              : const Color(0xFFD7DDF8),
           width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: accent.withValues(alpha: isDark ? 0.12 : 0.07),
-            blurRadius: 14,
+            color: (isDark ? const Color(0xFF050A18) : accent)
+                .withValues(alpha: isDark ? 0.28 : 0.08),
+            blurRadius: 16,
             offset: const Offset(0, 6),
           ),
         ],
@@ -958,6 +1179,10 @@ class BentoToolCard extends StatelessWidget {
                           end: Alignment.bottomRight,
                         ),
                         borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.65),
+                          width: 1,
+                        ),
                         boxShadow: [
                           BoxShadow(
                             color: accent.withValues(alpha: 0.32),
@@ -969,17 +1194,25 @@ class BentoToolCard extends StatelessWidget {
                       child: Icon(icon, color: Colors.white, size: 22),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 7, vertical: 3),
                       decoration: BoxDecoration(
-                        color: accent.withValues(alpha: isDark ? 0.22 : 0.13),
+                        color: isDark
+                            ? accent.withValues(alpha: 0.22)
+                            : Colors.white.withValues(alpha: 0.85),
                         borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: accent.withValues(alpha: 0.25),
+                        ),
                       ),
                       child: Text(
                         badgeText,
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 9,
                           fontWeight: FontWeight.w800,
-                          color: isDark ? Colors.white.withValues(alpha: 0.92) : accent,
+                          color: isDark
+                              ? Colors.white.withValues(alpha: 0.92)
+                              : accent,
                           letterSpacing: 0.4,
                         ),
                       ),
@@ -1023,7 +1256,7 @@ class BentoToolCard extends StatelessWidget {
   }
 }
 
-/// Recent Scan Medicine Card for the Horizontal Dashboard Showcase.
+/// Recent Scan Medicine Card in Light Blue + White + Purple gradient mix.
 class RecentMedicineCarouselCard extends StatelessWidget {
   final bool isDark;
   final MedicineAnalysisResult medicine;
@@ -1049,13 +1282,14 @@ class RecentMedicineCarouselCard extends StatelessWidget {
     final isExpired = medicine.isExpired;
     final days = medicine.daysUntilExpiry;
     final isSoon = days != null && days >= 0 && days <= 30;
-    final isLowPills = medicine.remainingPills != null && medicine.remainingPills! <= 5;
+    final isLowPills =
+        medicine.remainingPills != null && medicine.remainingPills! <= 5;
 
     return Container(
       width: 224,
       margin: const EdgeInsets.only(right: 12),
       decoration: BoxDecoration(
-        color: AppTheme.getCard(isDark),
+        gradient: AppTheme.getBlockGradient(isDark),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isExpired
@@ -1065,8 +1299,8 @@ class RecentMedicineCarouselCard extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: (isDark ? Colors.black : const Color(0xFF0F172A))
-                .withValues(alpha: isDark ? 0.25 : 0.05),
+            color: (isDark ? const Color(0xFF040814) : const Color(0xFF4F46E5))
+                .withValues(alpha: isDark ? 0.28 : 0.06),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -1084,7 +1318,6 @@ class RecentMedicineCarouselCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    // Medicine Thumbnail or Package Icon
                     ClipRRect(
                       borderRadius: BorderRadius.circular(12),
                       child: hasImage
@@ -1126,7 +1359,7 @@ class RecentMedicineCarouselCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    // 1-Tap PDF Icon
+                    // 1-Tap Blue + White PDF Button
                     Tooltip(
                       message: 'View PDF Report',
                       child: InkWell(
@@ -1135,13 +1368,15 @@ class RecentMedicineCarouselCard extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.all(7),
                           decoration: BoxDecoration(
-                            color: primary.withValues(alpha: isDark ? 0.16 : 0.1),
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF2563EB), Color(0xFF60A5FA)],
+                            ),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: Icon(
+                          child: const Icon(
                             Icons.picture_as_pdf_rounded,
                             size: 16,
-                            color: primary,
+                            color: Colors.white,
                           ),
                         ),
                       ),
@@ -1153,11 +1388,12 @@ class RecentMedicineCarouselCard extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
                           color: isDark
-                              ? const Color(0xFF162033)
-                              : const Color(0xFFF1F5F9),
+                              ? const Color(0xFF141E36)
+                              : Colors.white.withValues(alpha: 0.85),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
@@ -1178,9 +1414,10 @@ class RecentMedicineCarouselCard extends StatelessWidget {
                     else if (isSoon)
                       _miniBadge('Exp Soon', const Color(0xFFD97706))
                     else if (isLowPills)
-                      _miniBadge('${medicine.remainingPills} left', const Color(0xFFD97706))
+                      _miniBadge(
+                          '${medicine.remainingPills} left', const Color(0xFFD97706))
                     else
-                      _miniBadge(medicine.packageType, const Color(0xFF0D9488)),
+                      _miniBadge(medicine.packageType, const Color(0xFF7C3AED)),
                   ],
                 ),
               ],
@@ -1196,7 +1433,7 @@ class RecentMedicineCarouselCard extends StatelessWidget {
       width: 44,
       height: 44,
       decoration: BoxDecoration(
-        color: primary.withValues(alpha: isDark ? 0.18 : 0.1),
+        color: primary.withValues(alpha: isDark ? 0.18 : 0.12),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Icon(Icons.medication_liquid_rounded, color: primary, size: 22),
@@ -1224,12 +1461,14 @@ class RecentMedicineCarouselCard extends StatelessWidget {
   }
 }
 
-/// Charming Family Member Profile Chip for Quick Vault Filtering.
+/// Charming Family Member Profile Chip in Light Blue + White + Purple gradient
+/// with Allergy & Condition Guard shield indicator.
 class FamilyProfileChip extends StatelessWidget {
   final bool isDark;
   final FamilyProfile profile;
   final int medicineCount;
   final VoidCallback onTap;
+  final VoidCallback? onGuardTap;
 
   const FamilyProfileChip({
     super.key,
@@ -1237,24 +1476,28 @@ class FamilyProfileChip extends StatelessWidget {
     required this.profile,
     required this.medicineCount,
     required this.onTap,
+    this.onGuardTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final accent = profile.color;
+    final hasGuard = profile.hasHealthGuard;
 
     return Container(
       margin: const EdgeInsets.only(right: 10),
       decoration: BoxDecoration(
-        color: AppTheme.getCard(isDark),
+        gradient: AppTheme.getBlockGradient(isDark),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: accent.withValues(alpha: isDark ? 0.35 : 0.22),
+          color: hasGuard
+              ? const Color(0xFF2563EB).withValues(alpha: isDark ? 0.55 : 0.4)
+              : AppTheme.getBorder(isDark),
           width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: accent.withValues(alpha: isDark ? 0.12 : 0.06),
+            color: accent.withValues(alpha: isDark ? 0.14 : 0.07),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -1266,7 +1509,7 @@ class FamilyProfileChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -1280,16 +1523,52 @@ class FamilyProfileChip extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      profile.nameEn,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.getTextPrimary(isDark),
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          profile.nameEn,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.getTextPrimary(isDark),
+                          ),
+                        ),
+                        if (hasGuard) ...[
+                          const SizedBox(width: 5),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 5, vertical: 1),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE11D48)
+                                  .withValues(alpha: isDark ? 0.28 : 0.14),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.shield_rounded,
+                                  size: 10,
+                                  color: Color(0xFFE11D48),
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  '${profile.healthGuardCount}',
+                                  style: const TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFFE11D48),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     Text(
-                      '${profile.nameSi} • $medicineCount',
+                      '${profile.nameSi} • $medicineCount meds',
                       style: GoogleFonts.notoSansSinhala(
                         fontSize: 10,
                         color: AppTheme.getTextSecondary(isDark),
@@ -1298,6 +1577,29 @@ class FamilyProfileChip extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (onGuardTap != null) ...[
+                  const SizedBox(width: 6),
+                  Tooltip(
+                    message: 'Configure Allergy & Condition Guard',
+                    child: InkWell(
+                      onTap: onGuardTap,
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: AppTheme.getButtonColor(isDark)
+                              .withValues(alpha: isDark ? 0.2 : 0.1),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          Icons.health_and_safety_rounded,
+                          size: 15,
+                          color: AppTheme.getPrimary(isDark),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -1307,7 +1609,292 @@ class FamilyProfileChip extends StatelessWidget {
   }
 }
 
-/// Sleek Quick-Search Pill Bar on the Dashboard to jump straight into Medicine Vault search.
+/// Interactive Today's Dose Schedule & Adherence Card for the Dashboard
+class TodayDoseTrackerCard extends StatelessWidget {
+  final bool isDark;
+  final List<TodayDoseItem> todayDoses;
+  final ValueChanged<TodayDoseItem> onToggleDose;
+  final VoidCallback onManageTap;
+
+  const TodayDoseTrackerCard({
+    super.key,
+    required this.isDark,
+    required this.todayDoses,
+    required this.onToggleDose,
+    required this.onManageTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = AppTheme.getPrimary(isDark);
+    final btnColor = AppTheme.getButtonColor(isDark);
+    final total = todayDoses.length;
+    final taken = todayDoses.where((d) => d.isTakenToday).length;
+    final progress = total == 0 ? 0.0 : taken / total;
+    final allDone = total > 0 && taken == total;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: AppTheme.getBlockGradient(isDark),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppTheme.getBorder(isDark), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: (isDark ? const Color(0xFF040814) : const Color(0xFF3B82F6))
+                .withValues(alpha: isDark ? 0.28 : 0.07),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF1D4ED8), Color(0xFF60A5FA)],
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.event_available_rounded,
+                  color: Colors.white,
+                  size: 19,
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Today\'s Dose Schedule',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.getTextPrimary(isDark),
+                      ),
+                    ),
+                    Text(
+                      'අද ගත යුතු බෙහෙත් කාලසටහන',
+                      style: GoogleFonts.notoSansSinhala(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (total > 0)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: (allDone ? const Color(0xFF16A34A) : btnColor)
+                        .withValues(alpha: isDark ? 0.25 : 0.13),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '$taken/$total Taken',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: allDone ? const Color(0xFF16A34A) : primary,
+                    ),
+                  ),
+                ),
+              const SizedBox(width: 6),
+              TextButton(
+                style: TextButton.styleFrom(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                onPressed: onManageTap,
+                child: Text(
+                  total > 0 ? 'Manage' : 'Set Up',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (total == 0) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Schedule Morning, Afternoon & Night reminders — ticking doses automatically updates your pill count.',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11.5,
+                      color: AppTheme.getTextSecondary(isDark),
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: btnColor,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: onManageTap,
+                  child: const Text(
+                    '+ Add',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+          ] else ...[
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 6,
+                backgroundColor: primary.withValues(alpha: isDark ? 0.2 : 0.12),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  allDone ? const Color(0xFF16A34A) : btnColor,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            ...todayDoses.take(4).map((item) {
+              final rem = item.reminder;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 7),
+                child: Material(
+                  color: item.isTakenToday
+                      ? const Color(0xFF16A34A)
+                          .withValues(alpha: isDark ? 0.16 : 0.08)
+                      : (isDark
+                          ? Colors.white.withValues(alpha: 0.06)
+                          : Colors.white.withValues(alpha: 0.85)),
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => onToggleDose(item),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 9),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: item.isTakenToday
+                              ? const Color(0xFF16A34A).withValues(alpha: 0.4)
+                              : AppTheme.getBorder(isDark),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            item.isTakenToday
+                                ? Icons.check_circle_rounded
+                                : Icons.radio_button_unchecked_rounded,
+                            size: 20,
+                            color: item.isTakenToday
+                                ? const Color(0xFF16A34A)
+                                : btnColor,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  rem.medicineName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    decoration: item.isTakenToday
+                                        ? TextDecoration.lineThrough
+                                        : null,
+                                    color: AppTheme.getTextPrimary(isDark),
+                                  ),
+                                ),
+                                Text(
+                                  '${rem.slotLabelSi} • ${rem.formattedTime}${rem.dosageNote.isNotEmpty ? " • ${rem.dosageNote}" : ""}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.notoSansSinhala(
+                                    fontSize: 10.5,
+                                    color: AppTheme.getTextSecondary(isDark),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (item.linkedRemainingPills != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: (item.linkedRemainingPills! <= 2
+                                        ? const Color(0xFFE11D48)
+                                        : primary)
+                                    .withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '${item.linkedRemainingPills} left',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: item.linkedRemainingPills! <= 2
+                                      ? const Color(0xFFE11D48)
+                                      : primary,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+            if (todayDoses.length > 4)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: onManageTap,
+                  child: Text(
+                    '+ ${todayDoses.length - 4} more doses today →',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: primary,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Sleek Quick-Search Block in Light Blue + White + Purple gradient mix.
 class DashboardSearchBar extends StatelessWidget {
   final bool isDark;
   final int savedCount;
@@ -1324,82 +1911,93 @@ class DashboardSearchBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final primary = AppTheme.getPrimary(isDark);
 
-    return Material(
-      color: AppTheme.getCard(isDark),
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppTheme.getBlockGradient(isDark),
         borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: AppTheme.getBorder(isDark),
-              width: 1.1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: (isDark ? Colors.black : const Color(0xFF0F172A))
-                    .withValues(alpha: isDark ? 0.2 : 0.04),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
-              ),
-            ],
+        border: Border.all(
+          color: AppTheme.getBorder(isDark),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: (isDark ? const Color(0xFF040814) : const Color(0xFF3B82F6))
+                .withValues(alpha: isDark ? 0.24 : 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: primary.withValues(alpha: isDark ? 0.16 : 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(Icons.search_rounded, size: 18, color: primary),
-              ),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Search saved medicines...',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.getTextSecondary(isDark),
-                      ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF2563EB), Color(0xFF60A5FA)],
                     ),
-                    Text(
-                      'සුරැකි ඖෂධ නාමයෙන් සොයන්න (සිංහල / English)',
-                      style: GoogleFonts.notoSansSinhala(
-                        fontSize: 10,
-                        color: AppTheme.getTextSecondary(isDark)
-                            .withValues(alpha: 0.78),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.search_rounded,
+                      size: 18, color: Colors.white),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Search saved medicines...',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.getTextPrimary(isDark)
+                              .withValues(alpha: 0.85),
+                        ),
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: primary.withValues(alpha: isDark ? 0.16 : 0.09),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  savedCount > 0 ? '$savedCount Vault' : 'Vault',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: primary,
+                      Text(
+                        'සුරැකි ඖෂධ නාමයෙන් සොයන්න (සිංහල / English)',
+                        style: GoogleFonts.notoSansSinhala(
+                          fontSize: 10,
+                          color: AppTheme.getTextSecondary(isDark),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? primary.withValues(alpha: 0.2)
+                        : Colors.white.withValues(alpha: 0.88),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: primary.withValues(alpha: 0.28),
+                    ),
+                  ),
+                  child: Text(
+                    savedCount > 0 ? '$savedCount Vault' : 'Vault',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: primary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1426,9 +2024,8 @@ class DashboardSafetyAlertBanner extends StatelessWidget {
 
     final first = alertMedicines.first;
     final hasExpired = alertMedicines.any((m) => m.isExpired);
-    final accent = hasExpired
-        ? const Color(0xFFE11D48)
-        : const Color(0xFFD97706);
+    final accent =
+        hasExpired ? const Color(0xFFE11D48) : const Color(0xFFD97706);
 
     final summary = alertMedicines.length == 1
         ? '${first.english.brandName}: ${first.isExpired ? "Expired" : (first.remainingPills != null && first.remainingPills! <= 5 ? "Only ${first.remainingPills} pills left" : "Expiring soon")}'
@@ -1436,7 +2033,7 @@ class DashboardSafetyAlertBanner extends StatelessWidget {
 
     return Material(
       color: isDark
-          ? accent.withValues(alpha: 0.15)
+          ? accent.withValues(alpha: 0.16)
           : accent.withValues(alpha: 0.08),
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
@@ -1447,7 +2044,7 @@ class DashboardSafetyAlertBanner extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: accent.withValues(alpha: isDark ? 0.4 : 0.3),
+              color: accent.withValues(alpha: isDark ? 0.42 : 0.3),
               width: 1.2,
             ),
           ),
@@ -1505,7 +2102,8 @@ class DashboardSafetyAlertBanner extends StatelessWidget {
   }
 }
 
-/// Floating Rounded Bottom Navigation Dock with glowing center Camera Scan action.
+/// Floating Rounded Bottom Navigation Dock (Light Blue + White + Purple glass)
+/// with glowing Blue + White center Camera Scan orb.
 class FloatingDashboardDock extends StatelessWidget {
   final bool isDark;
   final VoidCallback onHomeTap;
@@ -1540,9 +2138,21 @@ class FloatingDashboardDock extends StatelessWidget {
               height: 66,
               padding: const EdgeInsets.symmetric(horizontal: 10),
               decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF1E293B).withValues(alpha: 0.96)
-                    : Colors.white.withValues(alpha: 0.97),
+                gradient: LinearGradient(
+                  colors: isDark
+                      ? [
+                          const Color(0xFF162544).withValues(alpha: 0.96),
+                          const Color(0xFF1F2B4A).withValues(alpha: 0.96),
+                          const Color(0xFF281E47).withValues(alpha: 0.96),
+                        ]
+                      : [
+                          const Color(0xFFEAF5FF).withValues(alpha: 0.97),
+                          const Color(0xFFFFFFFF).withValues(alpha: 0.98),
+                          const Color(0xFFF1E9FF).withValues(alpha: 0.97),
+                        ],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ),
                 borderRadius: BorderRadius.circular(28),
                 border: Border.all(
                   color: AppTheme.getBorder(isDark),
@@ -1551,9 +2161,9 @@ class FloatingDashboardDock extends StatelessWidget {
                 boxShadow: [
                   BoxShadow(
                     color: (isDark
-                            ? const Color(0xFF020617)
-                            : const Color(0xFF1E293B))
-                        .withValues(alpha: isDark ? 0.5 : 0.12),
+                            ? const Color(0xFF040814)
+                            : const Color(0xFF3B82F6))
+                        .withValues(alpha: isDark ? 0.5 : 0.14),
                     blurRadius: 24,
                     offset: const Offset(0, 8),
                   ),
@@ -1578,24 +2188,31 @@ class FloatingDashboardDock extends StatelessWidget {
                     isDark: isDark,
                     onTap: onVaultTap,
                   ),
-                  // Center Glowing Scan Action Orb
+                  // Center Glowing Blue + White Scan Action Orb
                   GestureDetector(
                     onTap: onScanTap,
                     child: Container(
                       width: 52,
                       height: 52,
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: isDark
-                              ? const [Color(0xFF0EA5E9), Color(0xFF14B8A6)]
-                              : const [Color(0xFF0F6273), Color(0xFF0284C7)],
+                        gradient: const LinearGradient(
+                          colors: [
+                            Color(0xFF1D4ED8),
+                            Color(0xFF3B82F6),
+                            Color(0xFFBAE6FD),
+                          ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
                         shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.85),
+                          width: 2,
+                        ),
                         boxShadow: [
                           BoxShadow(
-                            color: primary.withValues(alpha: 0.36),
+                            color: const Color(0xFF2563EB)
+                                .withValues(alpha: 0.4),
                             blurRadius: 14,
                             offset: const Offset(0, 4),
                           ),
@@ -1620,8 +2237,7 @@ class FloatingDashboardDock extends StatelessWidget {
                     icon: Icons.emergency_rounded,
                     label: 'SOS',
                     isActive: false,
-                    activeColor: const Color(0xFFF43F5E),
-                    iconOverrideColor: const Color(0xFFF43F5E),
+                    activeColor: primary,
                     isDark: isDark,
                     onTap: onEmergencyTap,
                   ),
@@ -1640,7 +2256,6 @@ class _DockItem extends StatelessWidget {
   final String label;
   final bool isActive;
   final Color activeColor;
-  final Color? iconOverrideColor;
   final bool isDark;
   final VoidCallback onTap;
 
@@ -1649,16 +2264,13 @@ class _DockItem extends StatelessWidget {
     required this.label,
     required this.isActive,
     required this.activeColor,
-    this.iconOverrideColor,
     required this.isDark,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final color = isActive
-        ? activeColor
-        : (iconOverrideColor ?? AppTheme.getTextSecondary(isDark));
+    final color = isActive ? activeColor : AppTheme.getTextSecondary(isDark);
 
     return InkWell(
       onTap: onTap,

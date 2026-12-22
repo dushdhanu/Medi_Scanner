@@ -4,11 +4,13 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/family_profile.dart';
 import '../models/medicine_analysis_result.dart';
+import '../services/allergy_guard_service.dart';
 import '../services/database_service.dart';
 import '../services/notification_service.dart';
-import '../services/pdf_export_service.dart';
 import '../services/tts_service.dart';
+import '../theme/app_theme.dart';
 import 'pdf_report_screen.dart';
+import '../widgets/family_health_profile_sheet.dart';
 import '../widgets/medical_disclaimer_banner.dart';
 import '../widgets/medicine_detail_card.dart';
 import '../widgets/reminder_dialog.dart';
@@ -38,14 +40,35 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
     _currentResult = widget.result;
     _pillCount = _currentResult.remainingPills ?? 10;
     _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(() {
+      if (mounted) setState(() {});
+    });
     _ttsService.init();
     _ttsService.onStateChanged = () {
       if (mounted) setState(() {});
     };
     NotificationService().scheduleExpiryAlerts(_currentResult);
-    FamilyProfile.getAllProfiles().then((list) {
-      if (mounted) setState(() => _familyProfiles = list);
-    });
+    _reloadFamilyProfiles();
+  }
+
+  Future<void> _reloadFamilyProfiles() async {
+    final list = await FamilyProfile.getAllProfiles();
+    if (mounted) setState(() => _familyProfiles = list);
+  }
+
+  FamilyProfile get _assignedProfile => _familyProfiles.firstWhere(
+        (p) => p.id == _currentResult.profileId,
+        orElse: () => FamilyProfile.defaultProfiles.first,
+      );
+
+  Future<void> _openAllergyGuardEditor() async {
+    final updated = await FamilyHealthProfileSheet.show(
+      context,
+      initialProfileId: _assignedProfile.id,
+    );
+    if (updated == true) {
+      await _reloadFamilyProfiles();
+    }
   }
 
   Future<void> _updatePillCount(int newCount) async {
@@ -95,7 +118,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
-            const Icon(Icons.edit_note_rounded, color: Color(0xFF00696B)),
+            const Icon(Icons.edit_note_rounded, color: Color(0xFF2563EB)),
             const SizedBox(width: 8),
             Text(
               'Set Pill Count / පෙති ගණන',
@@ -131,7 +154,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF00696B),
+              backgroundColor: const Color(0xFF2563EB),
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
@@ -169,7 +192,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.group_rounded, color: Color(0xFF00696B)),
+                    const Icon(Icons.group_rounded, color: Color(0xFF2563EB)),
                     const SizedBox(width: 8),
                     Text(
                       isSinhala ? 'පවුලේ සාමාජිකයා තෝරන්න' : 'Assign to Family Member',
@@ -295,6 +318,8 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                 context,
                 medicineName: res.english.brandName,
                 isSinhala: _tabController.index == 0,
+                medicineId: res.id,
+                profileId: res.profileId,
               );
             },
           ),
@@ -338,6 +363,10 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                     _buildOverviewHeader(isDark),
                     const SizedBox(height: 10),
 
+                    // Allergy & Health Condition Guard Banner
+                    _buildAllergyGuardBanner(isDark),
+                    const SizedBox(height: 10),
+
                     // Phase 5: Expiry & Pill Inventory Card
                     _buildExpiryAndInventoryCard(isDark),
                     const SizedBox(height: 10),
@@ -359,7 +388,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                         indicatorSize: TabBarIndicatorSize.tab,
                         labelPadding: EdgeInsets.zero,
                         indicator: BoxDecoration(
-                          color: isDark ? const Color(0xFF00696B) : Colors.white,
+                          color: isDark ? const Color(0xFF2563EB) : Colors.white,
                           borderRadius: BorderRadius.circular(12),
                           boxShadow: [
                             BoxShadow(
@@ -369,7 +398,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                             ),
                           ],
                         ),
-                        labelColor: isDark ? Colors.white : const Color(0xFF00696B),
+                        labelColor: isDark ? Colors.white : const Color(0xFF2563EB),
                         unselectedLabelColor: isDark ? const Color(0xFF8C9E9E) : const Color(0xFF5A6B6B),
                         tabs: [
                           Tab(
@@ -450,7 +479,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF00696B),
+              backgroundColor: const Color(0xFF2563EB),
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
@@ -498,10 +527,10 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                 : Container(
                     width: 72,
                     height: 72,
-                    color: const Color(0xFF00696B).withValues(alpha: 0.12),
+                    color: const Color(0xFF2563EB).withValues(alpha: 0.12),
                     child: const Icon(
                       Icons.medication_liquid_rounded,
-                      color: Color(0xFF00696B),
+                      color: Color(0xFF2563EB),
                       size: 36,
                     ),
                   ),
@@ -620,6 +649,244 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                   },
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAllergyGuardBanner(bool isDark) {
+    final profile = _assignedProfile;
+    final report = AllergyGuardService.evaluate(
+      medicine: _currentResult,
+      profile: profile,
+    );
+    final isSinhala = _tabController.index == 0;
+
+    if (report.isUnconfigured) {
+      final primary = AppTheme.getPrimary(isDark);
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        decoration: BoxDecoration(
+          gradient: AppTheme.getBlockGradient(isDark),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppTheme.getBorder(isDark)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: primary.withValues(alpha: isDark ? 0.2 : 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(Icons.health_and_safety_rounded,
+                  color: primary, size: 19),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isSinhala
+                        ? '${profile.nameSi} සඳහා අසාත්මිකතා ආරක්ෂකය සකසන්න'
+                        : 'Enable Allergy Guard for ${profile.nameEn}',
+                    style: GoogleFonts.notoSansSinhala(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.getTextPrimary(isDark),
+                    ),
+                  ),
+                  Text(
+                    isSinhala
+                        ? 'අසාත්මිකතා / රෝග සටහන් කළ විට අවදානම් ඖෂධ ස්වයංක්‍රීයව හඳුනාගනී'
+                        : 'Save allergies or chronic conditions to auto-detect conflicts.',
+                    style: GoogleFonts.notoSansSinhala(
+                      fontSize: 10.5,
+                      color: AppTheme.getTextSecondary(isDark),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: _openAllergyGuardEditor,
+              child: Text(
+                isSinhala ? 'සකසන්න' : 'Set Up',
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                  color: primary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (report.isSafe) {
+      const safeColor = Color(0xFF16A34A);
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        decoration: BoxDecoration(
+          color: safeColor.withValues(alpha: isDark ? 0.16 : 0.08),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: safeColor.withValues(alpha: 0.4)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.verified_user_rounded, color: safeColor, size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isSinhala
+                        ? 'ආරක්ෂිතයි • ${profile.nameSi} ගේ අසාත්මිකතා සමඟ ගැටුමක් නැත'
+                        : 'Profile Safe • No conflicts for ${profile.nameEn}',
+                    style: GoogleFonts.notoSansSinhala(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: safeColor,
+                    ),
+                  ),
+                  Text(
+                    'Checked against ${profile.allergies.length} allergies & ${profile.conditions.length} conditions',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 10.5,
+                      color: AppTheme.getTextSecondary(isDark),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Edit Profile Guard',
+              icon: Icon(Icons.tune_rounded,
+                  size: 18, color: AppTheme.getPrimary(isDark)),
+              onPressed: _openAllergyGuardEditor,
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Critical or Caution Conflict Banner (High-visibility RED / Crimson)
+    final alertColor = report.isCritical
+        ? const Color(0xFFDC2626)
+        : const Color(0xFFD97706);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: alertColor.withValues(alpha: isDark ? 0.22 : 0.1),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: alertColor, width: 1.6),
+        boxShadow: [
+          BoxShadow(
+            color: alertColor.withValues(alpha: 0.18),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: alertColor,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.gpp_bad_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      report.isCritical
+                          ? '🚨 HIGH-RISK PROFILE WARNING'
+                          : '⚠️ HEALTH CONDITION CAUTION',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w900,
+                        color: alertColor,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                    Text(
+                      '${profile.nameSi} (${profile.nameEn}) සඳහා අවදානම් ගැටුම් ${report.matches.length}ක් හමුවිය!',
+                      style: GoogleFonts.notoSansSinhala(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.getTextPrimary(isDark),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: _openAllergyGuardEditor,
+                child: Text(
+                  'Edit',
+                  style: TextStyle(
+                    color: alertColor,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...report.matches.map(
+            (match) => Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? Colors.black.withValues(alpha: 0.25)
+                    : Colors.white.withValues(alpha: 0.88),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: alertColor.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isSinhala ? match.titleSi : match.titleEn,
+                    style: GoogleFonts.notoSansSinhala(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: alertColor,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    isSinhala ? match.explanationSi : match.explanationEn,
+                    style: GoogleFonts.notoSansSinhala(
+                      fontSize: 11.5,
+                      height: 1.4,
+                      color: AppTheme.getTextPrimary(isDark),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -765,10 +1032,10 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF00696B).withValues(alpha: 0.12),
+                  color: const Color(0xFF2563EB).withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.inventory_2_outlined, color: Color(0xFF00696B), size: 20),
+                child: const Icon(Icons.inventory_2_outlined, color: Color(0xFF2563EB), size: 20),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -831,7 +1098,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
-                            color: _pillCount <= 2 ? Colors.redAccent : (isDark ? Colors.white : const Color(0xFF00696B)),
+                            color: _pillCount <= 2 ? Colors.redAccent : (isDark ? Colors.white : const Color(0xFF2563EB)),
                           ),
                         ),
                       ),
@@ -842,7 +1109,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                       constraints: const BoxConstraints(),
                       tooltip: 'Add 1 Pill',
-                      color: const Color(0xFF00696B),
+                      color: const Color(0xFF2563EB),
                       onPressed: () => _updatePillCount(_pillCount + 1),
                     ),
                   ],
@@ -913,7 +1180,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
         MedicineDetailCard(
           title: isSinhala ? 'වෙළඳ නාමය සහ ක්‍රියාකාරී ද්‍රව්‍ය' : 'Brand & Active Ingredients',
           icon: Icons.medication_rounded,
-          accentColor: const Color(0xFF00696B),
+          accentColor: const Color(0xFF2563EB),
           isSinhala: isSinhala,
           badgeText: isSinhala ? 'මූලික තොරතුරු' : 'Core Details',
           customContent: Column(
@@ -1089,7 +1356,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
               .copyWith(
             fontSize: isHighlight ? 16 : 14,
             color: isHighlight
-                ? (isDark ? const Color(0xFF80DEEA) : const Color(0xFF00696B))
+                ? (isDark ? const Color(0xFF80DEEA) : const Color(0xFF2563EB))
                 : (isDark ? Colors.white : const Color(0xFF1E293B)),
           ),
         ),
@@ -1129,7 +1396,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
         color: isDark ? const Color(0xFF142424) : const Color(0xFFE0F2F1),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isDark ? const Color(0xFF00696B) : const Color(0xFF80CBC4),
+          color: isDark ? const Color(0xFF2563EB) : const Color(0xFF80CBC4),
           width: 1.2,
         ),
       ),
@@ -1137,7 +1404,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
         children: [
           CircleAvatar(
             radius: 18,
-            backgroundColor: const Color(0xFF00696B),
+            backgroundColor: const Color(0xFF2563EB),
             child: IconButton(
               padding: EdgeInsets.zero,
               icon: Icon(
@@ -1180,7 +1447,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                       : (isSinhala ? 'විස්තරය ශ්‍රවණය කිරීමට Play ඔබන්න' : 'Listen to instructions aloud'),
                   style: TextStyle(
                     fontSize: 11,
-                    color: isDark ? const Color(0xFF80CBC4) : const Color(0xFF00696B),
+                    color: isDark ? const Color(0xFF80CBC4) : const Color(0xFF2563EB),
                   ),
                 ),
               ],

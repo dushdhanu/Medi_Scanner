@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
+import '../models/dose_reminder.dart';
 import '../models/medicine_analysis_result.dart';
 import '../models/prescription_analysis_result.dart';
 import '../services/database_service.dart';
@@ -56,22 +57,13 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
     final notificationService = NotificationService();
 
     for (final med in selected) {
-      for (final slot in med.suggestedTimes) {
-        final alarmId = ('rx_${med.drugName}_${slot.hour}_${slot.minute}'.hashCode.abs() % 100000);
-        await notificationService.scheduleMedicineReminder(
-          id: alarmId,
-          medicineName: med.drugName,
-          doseTimeLabel: '${slot.label} (${med.mealTiming})',
-          hour: slot.hour,
-          minute: slot.minute,
-        );
-        totalAlarmsScheduled++;
-      }
+      final medRecordId =
+          'rx_med_${med.drugName.hashCode.abs()}_${DateTime.now().millisecondsSinceEpoch}';
 
       // Also auto-save to Medicine Cabinet SQLite database so user can track it
       try {
         final medicineRecord = MedicineAnalysisResult(
-          id: 'rx_med_${med.drugName.hashCode.abs()}_${DateTime.now().millisecondsSinceEpoch}',
+          id: medRecordId,
           timestamp: DateTime.now(),
           imagePath: widget.result.imagePath,
           isMedicine: true,
@@ -106,6 +98,40 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
 
         await DatabaseService.insertMedicine(medicineRecord);
       } catch (_) {}
+
+      for (final slot in med.suggestedTimes) {
+        final alarmId = ('rx_${med.drugName}_${slot.hour}_${slot.minute}'.hashCode.abs() % 100000);
+        final timeSlotKey = slot.hour < 12
+            ? 'morning'
+            : (slot.hour < 17 ? 'afternoon' : 'night');
+        try {
+          await DatabaseService.insertReminder(
+            DoseReminder(
+              id: 'rx_rem_${medRecordId}_${slot.hour}_${slot.minute}',
+              medicineName: med.drugName,
+              medicineId: medRecordId,
+              profileId: 'self',
+              timeSlot: timeSlotKey,
+              hour: slot.hour,
+              minute: slot.minute,
+              dosageNote: '${med.dosageStrength} • ${med.mealTiming}',
+              isActive: true,
+              notificationId: alarmId,
+              createdAt: DateTime.now(),
+            ),
+          );
+        } catch (_) {}
+
+        await notificationService.scheduleMedicineReminder(
+          id: alarmId,
+          medicineName: med.drugName,
+          doseTimeLabel: '${slot.label} (${med.mealTiming})',
+          hour: slot.hour,
+          minute: slot.minute,
+          showConfirmation: totalAlarmsScheduled == 0,
+        );
+        totalAlarmsScheduled++;
+      }
     }
 
     setState(() => _isScheduling = false);
@@ -127,26 +153,28 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '$_isSinhala ? "සියලුම ඖෂධ මාත්‍රා $totalAlarmsScheduled ක් සඳහා මතක් කිරීම් (Reminders) සක්‍රිය කරන ලදී. ඒවා ඔබගේ Medicine Cabinet එකටද සුරකින ලදී." : "Successfully scheduled $totalAlarmsScheduled daily alarms for ${selected.length} medications and saved them to your Medicine Cabinet."',
+                _isSinhala
+                    ? 'සියලුම ඖෂධ මාත්‍රා $totalAlarmsScheduled ක් සඳහා මතක් කිරීම් (Reminders) සක්‍රිය කරන ලදී. ඒවා ඔබගේ Today\'s Schedule සහ Medicine Vault එකටද සුරකින ලදී.'
+                    : 'Successfully scheduled $totalAlarmsScheduled daily alarms for ${selected.length} medications and saved them to Today\'s Schedule & Medicine Vault.',
                 style: GoogleFonts.notoSansSinhala(fontSize: 13.5),
               ),
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF00696B).withValues(alpha: 0.1),
+                  color: const Color(0xFF2563EB).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.storage_rounded, color: Color(0xFF00696B), size: 18),
+                    const Icon(Icons.storage_rounded, color: Color(0xFF2563EB), size: 18),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         _isSinhala 
                             ? 'ඖෂධ ${selected.length} ක් SQLite දත්ත සමුදායට එක් කරන ලදී.'
                             : '${selected.length} items synced to SQLite Vault.',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF00696B)),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
                       ),
                     ),
                   ],
@@ -157,7 +185,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
           actions: [
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF00696B),
+                backgroundColor: const Color(0xFF2563EB),
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
@@ -220,7 +248,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
             ),
             Text(
               'බෙහෙත් තිණ්ඩු විශ්ලේෂණය',
-              style: GoogleFonts.notoSansSinhala(fontSize: 11, color: const Color(0xFF00696B), fontWeight: FontWeight.bold),
+              style: GoogleFonts.notoSansSinhala(fontSize: 11, color: const Color(0xFF2563EB), fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -262,8 +290,8 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
                       : Container(
                           width: 60,
                           height: 60,
-                          color: const Color(0xFF00696B).withValues(alpha: 0.12),
-                          child: const Icon(Icons.description_outlined, color: Color(0xFF00696B), size: 30),
+                          color: const Color(0xFF2563EB).withValues(alpha: 0.12),
+                          child: const Icon(Icons.description_outlined, color: Color(0xFF2563EB), size: 30),
                         ),
                 ),
                 const SizedBox(width: 12),
@@ -286,7 +314,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
                         '${_medicines.length} ${_isSinhala ? "ඖෂධ හඳුනාගන්නා ලදී" : "Medicines Deciphered"} • ${res.prescriptionDate ?? "Recent"}',
                         style: TextStyle(
                           fontSize: 12,
-                          color: const Color(0xFF00696B),
+                          color: const Color(0xFF2563EB),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -314,7 +342,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
                   children: [
                     Checkbox(
                       value: allSelected,
-                      activeColor: const Color(0xFF00696B),
+                      activeColor: const Color(0xFF2563EB),
                       onChanged: _toggleSelectAll,
                     ),
                     Text(
@@ -330,12 +358,12 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF00696B).withValues(alpha: 0.12),
+                    color: const Color(0xFF2563EB).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     '${_medicines.where((m) => m.isSelectedForReminder).length}/${_medicines.length} Selected',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF00696B)),
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
                   ),
                 ),
               ],
@@ -361,7 +389,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF00696B),
+                  backgroundColor: const Color(0xFF2563EB),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 15),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -399,7 +427,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: med.isSelectedForReminder
-              ? const Color(0xFF00696B).withValues(alpha: 0.6)
+              ? const Color(0xFF2563EB).withValues(alpha: 0.6)
               : (isDark ? const Color(0xFF283636) : const Color(0xFFE2EDED)),
           width: med.isSelectedForReminder ? 1.5 : 1,
         ),
@@ -412,7 +440,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
             children: [
               Checkbox(
                 value: med.isSelectedForReminder,
-                activeColor: const Color(0xFF00696B),
+                activeColor: const Color(0xFF2563EB),
                 onChanged: (val) {
                   setState(() => med.isSelectedForReminder = val ?? false);
                 },
@@ -474,7 +502,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.schedule_rounded, size: 14, color: Color(0xFF00696B)),
+                    const Icon(Icons.schedule_rounded, size: 14, color: Color(0xFF2563EB)),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -502,7 +530,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
                       ),
                       child: Text(
                         '🍽️ ${_isSinhala ? med.mealTimingSi : med.mealTiming}',
-                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF00696B)),
+                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
                       ),
                     ),
                     // Duration chip

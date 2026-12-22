@@ -158,10 +158,12 @@ class EmergencyDirectoryScreen extends StatelessWidget {
                       width: double.infinity,
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: color,
+                          backgroundColor: isDark
+                              ? const Color(0xFF3B82F6)
+                              : const Color(0xFF2563EB),
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                         onPressed: () => _makeCall(item['number'] as String),
                         icon: const Icon(Icons.call, size: 18),
@@ -186,10 +188,10 @@ class EmergencyDirectoryScreen extends StatelessWidget {
               leading: Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF00696B).withValues(alpha: 0.12),
+                  color: const Color(0xFF2563EB).withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.map_rounded, color: Color(0xFF00696B)),
+                child: const Icon(Icons.map_rounded, color: Color(0xFF2563EB)),
               ),
               title: Text(
                 'Find Nearby Pharmacies (ළඟම ඖෂධසල්)',

@@ -172,7 +172,7 @@ class _InteractionCheckerScreenState extends State<InteractionCheckerScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.compare_arrows_rounded, color: Color(0xFF00696B), size: 28),
+                  const Icon(Icons.compare_arrows_rounded, color: Color(0xFF2563EB), size: 28),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -217,7 +217,7 @@ class _InteractionCheckerScreenState extends State<InteractionCheckerScreen> {
               width: double.infinity,
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF00696B),
+                  backgroundColor: const Color(0xFF2563EB),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -333,7 +333,7 @@ class _InteractionCheckerScreenState extends State<InteractionCheckerScreen> {
           : Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.medication_rounded, size: 36, color: const Color(0xFF00696B).withValues(alpha: 0.7)),
+                Icon(Icons.medication_rounded, size: 36, color: const Color(0xFF2563EB).withValues(alpha: 0.7)),
                 const SizedBox(height: 8),
                 Text(
                   label,
@@ -350,12 +350,12 @@ class _InteractionCheckerScreenState extends State<InteractionCheckerScreen> {
                   children: [
                     IconButton(
                       icon: const Icon(Icons.camera_alt_outlined, size: 20),
-                      color: const Color(0xFF00696B),
+                      color: const Color(0xFF2563EB),
                       onPressed: () => _pickImage(slot, ImageSource.camera),
                     ),
                     IconButton(
                       icon: const Icon(Icons.photo_library_outlined, size: 20),
-                      color: const Color(0xFF00696B),
+                      color: const Color(0xFF2563EB),
                       onPressed: () => _pickImage(slot, ImageSource.gallery),
                     ),
                   ],

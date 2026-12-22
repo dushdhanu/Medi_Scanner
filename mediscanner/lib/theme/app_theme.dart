@@ -2,31 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
-  // Brand Eye-Comfortable Clinical Palette
-  // Light: Serene Ocean Teal & Calm Cerulean on Soft Pearl Mist
-  // Dark: Velvet Midnight Navy-Slate with Soothing Sky-Aqua accents
-  static const Color primaryColor = Color(0xFF0F766E); // Serene Medical Teal (Light)
-  static const Color primaryLight = Color(0xFF38BDF8); // Soothing Ocean Sky (Dark)
-  static const Color primaryDark = Color(0xFF115E59);
+  // Brand Eye-Comfortable Palette:
+  // Buttons & Animations: Unified Blue + White (නිල් + සුදු) across the entire app
+  // Blocks & Surfaces: Light Blue + White + Purple mix (ලා නිල් + සුදු + දම්)
+  static const Color primaryColor = Color(0xFF2563EB); // Unified Royal Blue (Light)
+  static const Color primaryLight = Color(0xFF60A5FA); // Luminous Sky Blue (Dark)
+  static const Color primaryDark = Color(0xFF1D4ED8);
 
-  static const Color secondaryColor = Color(0xFF0284C7); // Calm Cerulean Blue
-  static const Color secondaryDark = Color(0xFF2DD4BF); // Soft Aqua Mint (Dark)
-  static const Color accentColor = Color(0xFF16A34A); // Soft Safe Emerald
+  // Unified App-Wide Button Colors (Consistent across every screen)
+  static const Color buttonColor = Color(0xFF2563EB); // Crisp Royal Blue (Light)
+  static const Color buttonColorDark = Color(0xFF3B82F6); // Smooth Luminous Blue (Dark)
+  static Color getButtonColor(bool isDark) => isDark ? buttonColorDark : buttonColor;
+
+  static const Color secondaryColor = Color(0xFF7C3AED); // Soft Royal Purple (Light)
+  static const Color secondaryDark = Color(0xFFA78BFA); // Pastel Lavender Purple (Dark)
+  static const Color accentColor = Color(0xFF16A34A); // Safe Green
   static const Color warningColor = Color(0xFFD97706); // Warm Amber
-  static const Color dangerColor = Color(0xFFE11D48); // Soft Clinical Rose
+  static const Color dangerColor = Color(0xFFE11D48); // Clinical Rose
 
-  // Eye-Comfortable Surfaces & Backgrounds (Zero harsh glare / Zero muddy green)
-  static const Color surfaceLight = Color(0xFFF4F7FB); // Soft Warm Pearl Mist
-  static const Color surfaceDark = Color(0xFF0F172A); // Velvet Midnight Slate
+  // Surfaces & Backgrounds
+  static const Color surfaceLight = Color(0xFFF4F8FF); // Light Blue-White Mist
+  static const Color surfaceDark = Color(0xFF0E1629); // Deep Midnight Blue-Purple
 
-  static const Color cardLight = Color(0xFFFFFFFF); // Crisp Floating White
-  static const Color cardDark = Color(0xFF1E293B); // Elevated Soft Slate
+  static const Color cardLight = Color(0xFFFFFFFF); // Cloud White Base
+  static const Color cardDark = Color(0xFF1A2540); // Elevated Blue-Purple Slate
 
-  static const Color recessedLight = Color(0xFFEEF4FA); // Gentle Sky-Tint Surface
-  static const Color recessedDark = Color(0xFF162033); // Velvety Recessed Navy
+  static const Color recessedLight = Color(0xFFEEF5FF); // Soft Ice-Blue Recessed
+  static const Color recessedDark = Color(0xFF141E36); // Deep Indigo Recessed
 
-  static const Color borderLight = Color(0xFFE2E8F0); // Delicate Hairline
-  static const Color borderDark = Color(0xFF334155); // Subtle Mist Slate Border
+  static const Color borderLight = Color(0xFFDADFF7); // Light Blue-Purple Hairline
+  static const Color borderDark = Color(0xFF334066); // Soft Twilight Border
 
   // Helper methods for dynamic widget styling
   static Color getPrimary(bool isDark) => isDark ? primaryLight : primaryColor;
@@ -36,9 +41,47 @@ class AppTheme {
   static Color getRecessed(bool isDark) => isDark ? recessedDark : recessedLight;
   static Color getBorder(bool isDark) => isDark ? borderDark : borderLight;
   static Color getTextPrimary(bool isDark) =>
-      isDark ? const Color(0xFFF1F5F9) : const Color(0xFF1E293B);
+      isDark ? const Color(0xFFF3F6FF) : const Color(0xFF16233B);
   static Color getTextSecondary(bool isDark) =>
-      isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+      isDark ? const Color(0xFFA6B4D0) : const Color(0xFF556580);
+
+  /// Signature Block Gradient: Light Blue + White + Purple mix (ලා නිල් + සුදු + දම්)
+  static LinearGradient getBlockGradient(bool isDark) {
+    return LinearGradient(
+      colors: isDark
+          ? const [
+              Color(0xFF162544), // Midnight Light-Blue Tint
+              Color(0xFF202C4A), // Frosted White-Mist Slate
+              Color(0xFF291E48), // Soft Velvet Purple
+            ]
+          : const [
+              Color(0xFFE6F3FF), // Soft Light Blue (ලා නිල්)
+              Color(0xFFFFFFFF), // Pure Cloud White (සුදු)
+              Color(0xFFF0E7FF), // Soft Pastel Purple (දම්)
+            ],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    );
+  }
+
+  /// Signature Button & Animation Gradient: Blue + White mix (නිල් + සුදු)
+  static LinearGradient getBlueWhiteButtonGradient(bool isDark) {
+    return LinearGradient(
+      colors: isDark
+          ? const [
+              Color(0xFF2563EB),
+              Color(0xFF38BDF8),
+              Color(0xFFBAE6FD),
+            ]
+          : const [
+              Color(0xFF1D4ED8),
+              Color(0xFF2563EB),
+              Color(0xFF60A5FA),
+            ],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    );
+  }
 
   static ThemeData lightTheme() {
     final baseTextTheme = GoogleFonts.plusJakartaSansTextTheme();
@@ -58,19 +101,19 @@ class AppTheme {
       textTheme: baseTextTheme.copyWith(
         displaySmall: GoogleFonts.plusJakartaSans(
           fontWeight: FontWeight.w700,
-          color: const Color(0xFF1E293B),
+          color: const Color(0xFF16233B),
         ),
         headlineMedium: GoogleFonts.plusJakartaSans(
           fontWeight: FontWeight.w700,
-          color: const Color(0xFF1E293B),
+          color: const Color(0xFF16233B),
         ),
         titleLarge: GoogleFonts.plusJakartaSans(
           fontWeight: FontWeight.w700,
-          color: const Color(0xFF1E293B),
+          color: const Color(0xFF16233B),
         ),
         titleMedium: GoogleFonts.plusJakartaSans(
           fontWeight: FontWeight.w600,
-          color: const Color(0xFF1E293B),
+          color: const Color(0xFF16233B),
         ),
         bodyLarge: GoogleFonts.plusJakartaSans(
           fontWeight: FontWeight.w400,
@@ -89,9 +132,9 @@ class AppTheme {
         titleTextStyle: TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.bold,
-          color: Color(0xFF1E293B),
+          color: Color(0xFF16233B),
         ),
-        iconTheme: IconThemeData(color: Color(0xFF1E293B)),
+        iconTheme: IconThemeData(color: Color(0xFF16233B)),
       ),
       cardTheme: CardThemeData(
         color: cardLight,
@@ -104,25 +147,26 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: primaryColor,
+          backgroundColor: buttonColor,
           foregroundColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
           ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: primaryColor,
-          side: const BorderSide(color: primaryColor, width: 1.5),
+          foregroundColor: buttonColor,
+          backgroundColor: const Color(0xFFF0F7FF),
+          side: const BorderSide(color: buttonColor, width: 1.4),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
           ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
         ),
       ),
       tabBarTheme: const TabBarThemeData(
@@ -156,27 +200,27 @@ class AppTheme {
       textTheme: baseTextTheme.copyWith(
         displaySmall: GoogleFonts.plusJakartaSans(
           fontWeight: FontWeight.w700,
-          color: const Color(0xFFF1F5F9),
+          color: const Color(0xFFF3F6FF),
         ),
         headlineMedium: GoogleFonts.plusJakartaSans(
           fontWeight: FontWeight.w700,
-          color: const Color(0xFFF1F5F9),
+          color: const Color(0xFFF3F6FF),
         ),
         titleLarge: GoogleFonts.plusJakartaSans(
           fontWeight: FontWeight.w700,
-          color: const Color(0xFFF1F5F9),
+          color: const Color(0xFFF3F6FF),
         ),
         titleMedium: GoogleFonts.plusJakartaSans(
           fontWeight: FontWeight.w600,
-          color: const Color(0xFFF1F5F9),
+          color: const Color(0xFFF3F6FF),
         ),
         bodyLarge: GoogleFonts.plusJakartaSans(
           fontWeight: FontWeight.w400,
-          color: const Color(0xFFE2E8F0),
+          color: const Color(0xFFE6ECF8),
         ),
         bodyMedium: GoogleFonts.plusJakartaSans(
           fontWeight: FontWeight.w400,
-          color: const Color(0xFFCBD5E1),
+          color: const Color(0xFFC2CEE6),
         ),
       ),
       appBarTheme: const AppBarTheme(
@@ -187,9 +231,9 @@ class AppTheme {
         titleTextStyle: TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.bold,
-          color: Color(0xFFF1F5F9),
+          color: Color(0xFFF3F6FF),
         ),
-        iconTheme: IconThemeData(color: Color(0xFFF1F5F9)),
+        iconTheme: IconThemeData(color: Color(0xFFF3F6FF)),
       ),
       cardTheme: CardThemeData(
         color: cardDark,
@@ -202,30 +246,31 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: primaryLight,
-          foregroundColor: const Color(0xFF0F172A),
+          backgroundColor: buttonColorDark,
+          foregroundColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
           ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: primaryLight,
-          side: const BorderSide(color: primaryLight, width: 1.5),
+          foregroundColor: const Color(0xFFDBEAFE),
+          backgroundColor: const Color(0xFF1B2E54),
+          side: const BorderSide(color: primaryLight, width: 1.4),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
           ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
         ),
       ),
       tabBarTheme: const TabBarThemeData(
         labelColor: primaryLight,
-        unselectedLabelColor: Color(0xFF94A3B8),
+        unselectedLabelColor: Color(0xFFA6B4D0),
         indicatorColor: primaryLight,
         indicatorSize: TabBarIndicatorSize.tab,
         dividerColor: borderDark,

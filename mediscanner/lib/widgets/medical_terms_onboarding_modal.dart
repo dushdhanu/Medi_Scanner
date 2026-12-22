@@ -69,10 +69,10 @@ class MedicalTermsOnboardingModal extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF00696B).withValues(alpha: 0.12),
+                  color: const Color(0xFF2563EB).withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.verified_user_rounded, color: Color(0xFF00696B), size: 26),
+                child: const Icon(Icons.verified_user_rounded, color: Color(0xFF2563EB), size: 26),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -91,7 +91,7 @@ class MedicalTermsOnboardingModal extends StatelessWidget {
                       'වෛද්‍යමය භාවිත නියමයන් සහ වගකීම් ප්‍රකාශය',
                       style: GoogleFonts.notoSansSinhala(
                         fontSize: 11.5,
-                        color: const Color(0xFF00696B),
+                        color: const Color(0xFF2563EB),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -149,7 +149,7 @@ class MedicalTermsOnboardingModal extends StatelessWidget {
             width: double.infinity,
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF00696B),
+                backgroundColor: const Color(0xFF2563EB),
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),

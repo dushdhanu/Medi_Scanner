@@ -1,13 +1,16 @@
 import 'dart:convert';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
+import '../models/dose_reminder.dart';
 import '../models/medicine_analysis_result.dart';
 import 'history_service.dart';
 
 class DatabaseService {
   static const String _dbName = 'mediscan_vault.db';
-  static const int _dbVersion = 3;
+  static const int _dbVersion = 4;
   static const String tableMedicines = 'medicines';
+  static const String tableReminders = 'reminders';
+  static const String tableDoseLogs = 'dose_logs';
 
   static Database? _database;
 
@@ -53,6 +56,8 @@ class DatabaseService {
         await db.execute('CREATE INDEX idx_medicines_brand ON $tableMedicines (brand_name_en, brand_name_si)');
         await db.execute('CREATE INDEX idx_medicines_created ON $tableMedicines (created_at DESC)');
         await db.execute('CREATE INDEX idx_medicines_profile ON $tableMedicines (profile_id)');
+
+        await _createReminderTables(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -66,6 +71,11 @@ class DatabaseService {
           try {
             await db.execute("ALTER TABLE $tableMedicines ADD COLUMN profile_id TEXT DEFAULT 'self'");
             await db.execute('CREATE INDEX IF NOT EXISTS idx_medicines_profile ON $tableMedicines (profile_id)');
+          } catch (_) {}
+        }
+        if (oldVersion < 4) {
+          try {
+            await _createReminderTables(db);
           } catch (_) {}
         }
       },
@@ -325,5 +335,256 @@ class DatabaseService {
     final db = await database;
     await db.delete(tableMedicines);
     await HistoryService.clearHistory();
+  }
+
+  // ===========================================================================
+  // DOSE REMINDERS & DAILY ADHERENCE TRACKING (v4)
+  // ===========================================================================
+
+  static Future<void> _createReminderTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $tableReminders (
+        id TEXT PRIMARY KEY,
+        medicine_name TEXT NOT NULL,
+        medicine_id TEXT,
+        profile_id TEXT DEFAULT 'self',
+        time_slot TEXT NOT NULL,
+        hour INTEGER NOT NULL,
+        minute INTEGER NOT NULL,
+        dosage_note TEXT,
+        is_active INTEGER DEFAULT 1,
+        notification_id INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_reminders_profile ON $tableReminders (profile_id)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_reminders_time ON $tableReminders (hour, minute)',
+    );
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $tableDoseLogs (
+        id TEXT PRIMARY KEY,
+        reminder_id TEXT NOT NULL,
+        log_date TEXT NOT NULL,
+        taken_at INTEGER NOT NULL,
+        UNIQUE(reminder_id, log_date)
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_dose_logs_date ON $tableDoseLogs (log_date)',
+    );
+  }
+
+  /// Format a DateTime as YYYY-MM-DD for daily dose log keys
+  static String formatLogDate([DateTime? date]) {
+    final d = date ?? DateTime.now();
+    return '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  }
+
+  /// Insert or update a scheduled dose reminder
+  static Future<void> insertReminder(DoseReminder reminder) async {
+    final db = await database;
+    await db.insert(
+      tableReminders,
+      reminder.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  /// Retrieve all reminders (optionally filtered by profileId or active status)
+  static Future<List<DoseReminder>> getAllReminders({
+    String? profileId,
+    bool onlyActive = false,
+  }) async {
+    final db = await database;
+    final conditions = <String>[];
+    final args = <dynamic>[];
+
+    if (onlyActive) {
+      conditions.add('is_active = 1');
+    }
+    if (profileId != null && profileId.isNotEmpty && profileId != 'all') {
+      conditions.add('profile_id = ?');
+      args.add(profileId);
+    }
+
+    final rows = await db.query(
+      tableReminders,
+      where: conditions.isEmpty ? null : conditions.join(' AND '),
+      whereArgs: args.isEmpty ? null : args,
+      orderBy: 'hour ASC, minute ASC, created_at DESC',
+    );
+    return rows.map(DoseReminder.fromMap).toList();
+  }
+
+  /// Pause or resume a scheduled reminder
+  static Future<void> toggleReminderActive(String id, bool isActive) async {
+    final db = await database;
+    await db.update(
+      tableReminders,
+      {'is_active': isActive ? 1 : 0},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  /// Permanently delete a reminder and its daily adherence logs
+  static Future<void> deleteReminder(String id) async {
+    final db = await database;
+    await db.delete(tableDoseLogs, where: 'reminder_id = ?', whereArgs: [id]);
+    await db.delete(tableReminders, where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// Get all active reminders for today along with whether each dose was taken
+  /// and the remaining pill count of any linked Vault medicine.
+  static Future<List<TodayDoseItem>> getTodayDoses({
+    String? profileId,
+    DateTime? date,
+  }) async {
+    final db = await database;
+    final activeReminders = await getAllReminders(
+      profileId: profileId,
+      onlyActive: true,
+    );
+    if (activeReminders.isEmpty) return [];
+
+    final dateKey = formatLogDate(date);
+    final logRows = await db.query(
+      tableDoseLogs,
+      where: 'log_date = ?',
+      whereArgs: [dateKey],
+    );
+
+    final logByReminderId = <String, DateTime>{};
+    for (final row in logRows) {
+      final rid = row['reminder_id']?.toString();
+      final ts = (row['taken_at'] as num?)?.toInt();
+      if (rid != null && ts != null) {
+        logByReminderId[rid] = DateTime.fromMillisecondsSinceEpoch(ts);
+      }
+    }
+
+    // Build lookup of remaining pills by medicine id & normalized brand name
+    final medRows = await db.query(
+      tableMedicines,
+      columns: ['id', 'brand_name_en', 'remaining_pills'],
+    );
+    final pillsById = <String, int?>{};
+    final pillsByName = <String, int?>{};
+    for (final m in medRows) {
+      final id = m['id']?.toString();
+      final brand = m['brand_name_en']?.toString().toLowerCase().trim();
+      final pills = (m['remaining_pills'] as num?)?.toInt();
+      if (id != null) pillsById[id] = pills;
+      if (brand != null && brand.isNotEmpty) pillsByName[brand] = pills;
+    }
+
+    return activeReminders.map((reminder) {
+      final takenAt = logByReminderId[reminder.id];
+      int? linkedPills;
+      if (reminder.medicineId != null &&
+          pillsById.containsKey(reminder.medicineId)) {
+        linkedPills = pillsById[reminder.medicineId];
+      } else {
+        linkedPills =
+            pillsByName[reminder.medicineName.toLowerCase().trim()];
+      }
+      return TodayDoseItem(
+        reminder: reminder,
+        isTakenToday: takenAt != null,
+        takenAt: takenAt,
+        linkedRemainingPills: linkedPills,
+      );
+    }).toList();
+  }
+
+  /// Mark a dose as Taken or Untaken for the given date.
+  /// Automatically decrements (or restores) remaining_pills in the Medicine Vault
+  /// if linked to a saved medicine, and returns the updated pill count (if any).
+  static Future<int?> setDoseTaken(
+    DoseReminder reminder,
+    bool taken, {
+    DateTime? date,
+  }) async {
+    final db = await database;
+    final dateKey = formatLogDate(date);
+    final logId = '${reminder.id}_$dateKey';
+
+    final existing = await db.query(
+      tableDoseLogs,
+      where: 'reminder_id = ? AND log_date = ?',
+      whereArgs: [reminder.id, dateKey],
+      limit: 1,
+    );
+    final wasTaken = existing.isNotEmpty;
+    if (wasTaken == taken) {
+      return null;
+    }
+
+    if (taken) {
+      await db.insert(
+        tableDoseLogs,
+        {
+          'id': logId,
+          'reminder_id': reminder.id,
+          'log_date': dateKey,
+          'taken_at': DateTime.now().millisecondsSinceEpoch,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    } else {
+      await db.delete(
+        tableDoseLogs,
+        where: 'reminder_id = ? AND log_date = ?',
+        whereArgs: [reminder.id, dateKey],
+      );
+    }
+
+    // Locate linked medicine (by medicineId first, fallback to brand name match)
+    String? targetMedId = reminder.medicineId;
+    int? currentPills;
+
+    if (targetMedId != null && targetMedId.isNotEmpty) {
+      final rows = await db.query(
+        tableMedicines,
+        columns: ['id', 'remaining_pills'],
+        where: 'id = ?',
+        whereArgs: [targetMedId],
+        limit: 1,
+      );
+      if (rows.isNotEmpty) {
+        currentPills = (rows.first['remaining_pills'] as num?)?.toInt();
+      } else {
+        targetMedId = null;
+      }
+    }
+
+    if (targetMedId == null) {
+      final rows = await db.query(
+        tableMedicines,
+        columns: ['id', 'remaining_pills'],
+        where: 'LOWER(brand_name_en) = ?',
+        whereArgs: [reminder.medicineName.toLowerCase().trim()],
+        orderBy: 'created_at DESC',
+        limit: 1,
+      );
+      if (rows.isNotEmpty) {
+        targetMedId = rows.first['id']?.toString();
+        currentPills = (rows.first['remaining_pills'] as num?)?.toInt();
+      }
+    }
+
+    if (targetMedId != null && currentPills != null) {
+      final updatedCount = taken
+          ? (currentPills > 0 ? currentPills - 1 : 0)
+          : currentPills + 1;
+      await updateRemainingPills(targetMedId, updatedCount);
+      return updatedCount;
+    }
+
+    return null;
   }
 }

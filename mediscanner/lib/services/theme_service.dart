@@ -5,22 +5,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// with persistence in SharedPreferences and instant reactive updates.
 class ThemeService {
   static const String _themePrefKey = 'medscan_theme_mode';
-  static final ValueNotifier<ThemeMode> themeModeNotifier = ValueNotifier<ThemeMode>(ThemeMode.system);
+  static final ValueNotifier<ThemeMode> themeModeNotifier = ValueNotifier<ThemeMode>(ThemeMode.light);
 
   /// Load persisted theme setting upon app launch
   static Future<void> init() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final savedMode = prefs.getString(_themePrefKey);
-      if (savedMode == 'light') {
-        themeModeNotifier.value = ThemeMode.light;
-      } else if (savedMode == 'dark') {
+      if (savedMode == 'dark') {
         themeModeNotifier.value = ThemeMode.dark;
-      } else {
+      } else if (savedMode == 'system') {
         themeModeNotifier.value = ThemeMode.system;
+      } else {
+        themeModeNotifier.value = ThemeMode.light;
       }
     } catch (_) {
-      themeModeNotifier.value = ThemeMode.system;
+      themeModeNotifier.value = ThemeMode.light;
     }
   }
 

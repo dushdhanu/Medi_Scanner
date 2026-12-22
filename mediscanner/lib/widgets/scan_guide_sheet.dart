@@ -67,12 +67,12 @@ class ScanGuideSheet extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF00696B).withValues(alpha: 0.12),
+                  color: const Color(0xFF2563EB).withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.tips_and_updates_outlined,
-                  color: Color(0xFF00696B),
+                  color: Color(0xFF2563EB),
                   size: 24,
                 ),
               ),
@@ -117,7 +117,7 @@ class ScanGuideSheet extends StatelessWidget {
                     child: Icon(
                       tip['icon'] as IconData,
                       size: 20,
-                      color: const Color(0xFF00696B),
+                      color: const Color(0xFF2563EB),
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -154,7 +154,7 @@ class ScanGuideSheet extends StatelessWidget {
             width: double.infinity,
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF00696B),
+                backgroundColor: const Color(0xFF2563EB),
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(

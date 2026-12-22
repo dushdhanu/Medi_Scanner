@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:google_generative_ai/google_generative_ai.dart';
+import '../models/family_profile.dart';
 import '../models/medicine_analysis_result.dart';
 import '../models/prescription_analysis_result.dart';
+import 'allergy_guard_service.dart';
 import 'api_key_service.dart';
 
 class GeminiServiceException implements Exception {
@@ -125,6 +127,7 @@ If the image is NOT a medicine, or is too blurry/dark to recognize anything, set
     required String mimeType,
     String? customApiKey,
     String? localImagePath,
+    FamilyProfile? activeProfile,
   }) async {
     final apiKey = (customApiKey != null && customApiKey.trim().isNotEmpty)
         ? customApiKey.trim()
@@ -157,8 +160,10 @@ If the image is NOT a medicine, or is too blurry/dark to recognize anything, set
             ),
           );
 
+          final profileContext =
+              AllergyGuardService.buildGeminiProfileContext(activeProfile);
           final promptText = TextPart(
-            'Analyze this medicine image thoroughly. Read all printed, engraved, or embossed text, identify the brand, active ingredients, dosage, formulation, indications, usage, side effects, precautions, and storage in both Sinhala and English as specified. Output pure JSON.',
+            'Analyze this medicine image thoroughly. Read all printed, engraved, or embossed text, identify the brand, active ingredients, dosage, formulation, indications, usage, side effects, precautions, and storage in both Sinhala and English as specified.$profileContext Output pure JSON.',
           );
 
           final imagePart = DataPart(mimeType, imageBytes);
@@ -192,6 +197,8 @@ If the image is NOT a medicine, or is too blurry/dark to recognize anything, set
           return MedicineAnalysisResult.fromJson(
             decoded,
             imagePath: localImagePath,
+          ).copyWith(
+            profileId: activeProfile?.id ?? 'self',
           );
         } on GenerativeAIException catch (e) {
           final msg = e.message.toLowerCase();

@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import '../models/dose_reminder.dart';
 import '../models/family_profile.dart';
 import '../models/medicine_analysis_result.dart';
 import '../services/database_service.dart';
 import '../services/gemini_service.dart';
+import '../services/notification_service.dart';
 import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/dashboard_widgets.dart';
+import '../widgets/family_health_profile_sheet.dart';
 import '../widgets/medical_terms_onboarding_modal.dart';
 import '../widgets/scan_guide_sheet.dart';
 import 'emergency_directory_screen.dart';
@@ -16,6 +19,7 @@ import 'history_screen.dart';
 import 'interaction_checker_screen.dart';
 import 'pdf_report_screen.dart';
 import 'prescription_result_screen.dart';
+import 'reminders_screen.dart';
 import 'result_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -35,7 +39,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   // Live Dashboard Vault State
   List<MedicineAnalysisResult> _savedMedicines = [];
   List<MedicineAnalysisResult> _alertMedicines = [];
+  List<TodayDoseItem> _todayDoses = [];
   List<FamilyProfile> _familyProfiles = FamilyProfile.defaultProfiles;
+  String _activeScanProfileId = 'self';
   Map<String, int> _profileCounts = {};
   int _alertCount = 0;
   int _tipIndex = 0;
@@ -108,11 +114,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     });
   }
 
-  /// Load live SQLite medicine vault stats, recent scans & family profiles safely
+  /// Load live SQLite medicine vault stats, today's doses & family profiles safely
   Future<void> _loadDashboardData() async {
     try {
       final profiles = await FamilyProfile.getAllProfiles();
+      final activeProfileId = await FamilyProfile.getActiveScanProfileId();
       final meds = await DatabaseService.getAllMedicines();
+      final todayDoses = await DatabaseService.getTodayDoses();
 
       final counts = <String, int>{};
       final alertMeds = <MedicineAnalysisResult>[];
@@ -129,7 +137,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       if (mounted) {
         setState(() {
           _familyProfiles = profiles;
+          _activeScanProfileId = activeProfileId;
           _savedMedicines = meds;
+          _todayDoses = todayDoses;
           _alertMedicines = alertMeds;
           _profileCounts = counts;
           _alertCount = alertMeds.length;
@@ -138,6 +148,61 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     } catch (_) {
       // Safe fallback when SQLite is unavailable (e.g., widget tests or web)
     }
+  }
+
+  Future<void> _openRemindersManager() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const RemindersScreen(),
+      ),
+    );
+    _loadDashboardData();
+  }
+
+  Future<void> _openAllergyGuardSheet({String? profileId}) async {
+    final updated = await FamilyHealthProfileSheet.show(
+      context,
+      initialProfileId: profileId ?? _activeScanProfileId,
+    );
+    if (updated == true) {
+      _loadDashboardData();
+    }
+  }
+
+  Future<void> _toggleDashboardDose(TodayDoseItem item) async {
+    final nextTaken = !item.isTakenToday;
+    final updatedPills = await DatabaseService.setDoseTaken(
+      item.reminder,
+      nextTaken,
+    );
+    await _loadDashboardData();
+
+    if (!mounted) return;
+    if (nextTaken && updatedPills != null && updatedPills <= 2) {
+      await NotificationService().showRefillAlert(
+        medicineName: item.reminder.medicineName,
+        remainingPills: updatedPills,
+      );
+    }
+    if (!mounted) return;
+    final pillNote =
+        updatedPills != null ? ' • $updatedPills pills left' : '';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor:
+            nextTaken ? const Color(0xFF16A34A) : AppTheme.buttonColor,
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        content: Text(
+          nextTaken
+              ? '✓ ${item.reminder.medicineName} marked taken$pillNote'
+              : 'Unmarked ${item.reminder.medicineName}$pillNote',
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
   }
 
   /// Retrieve photo if Android killed the Activity while camera was open
@@ -212,10 +277,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         _analysisStatus = 'Extracting label text with Gemini Vision...';
       });
 
+      final activeProfile = _familyProfiles.firstWhere(
+        (p) => p.id == _activeScanProfileId,
+        orElse: () => _familyProfiles.first,
+      );
+
       final result = await GeminiService.analyzeMedicineImage(
         imageBytes: bytes,
         mimeType: mimeType,
         localImagePath: pickedFile.path,
+        activeProfile: activeProfile,
       );
 
       setState(() {
@@ -313,7 +384,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [Color(0xFF7C3AED), Color(0xFF5B21B6)],
+                          colors: [Color(0xFF1D4ED8), Color(0xFF60A5FA)],
                         ),
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -338,9 +409,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           'වෛද්‍ය බෙහෙත් තිණ්ඩු ස්කෑන් කරන්න',
                           style: GoogleFonts.notoSansSinhala(
                             fontSize: 12,
-                            color: isDark
-                                ? const Color(0xFFC4B5FD)
-                                : const Color(0xFF6D28D9),
+                            color: AppTheme.getPrimary(isDark),
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -354,8 +423,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     borderRadius: BorderRadius.circular(14),
                   ),
                   leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFEDE9FE),
-                    child: Icon(Icons.photo_camera_rounded, color: Color(0xFF6D28D9)),
+                    backgroundColor: Color(0xFFDBEAFE),
+                    child: Icon(Icons.photo_camera_rounded, color: Color(0xFF2563EB)),
                   ),
                   title: const Text(
                     'Capture with Camera (කැමරාවෙන් ඡායාරූප ගන්න)',
@@ -373,8 +442,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     borderRadius: BorderRadius.circular(14),
                   ),
                   leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFEDE9FE),
-                    child: Icon(Icons.photo_library_rounded, color: Color(0xFF6D28D9)),
+                    backgroundColor: Color(0xFFDBEAFE),
+                    child: Icon(Icons.photo_library_rounded, color: Color(0xFF2563EB)),
                   ),
                   title: const Text(
                     'Choose from Gallery (ගැලරියෙන් තෝරන්න)',
@@ -454,12 +523,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF00696B).withValues(alpha: 0.12),
+                        color: const Color(0xFF2563EB).withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Icon(
                         Icons.palette_rounded,
-                        color: Color(0xFF00696B),
+                        color: Color(0xFF2563EB),
                         size: 22,
                       ),
                     ),
@@ -489,7 +558,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 const SizedBox(height: 16),
                 _buildThemeOptionTile(
                   title: 'Light Mode (දීප්තිමත් මාදිලිය)',
-                  subtitle: 'Soft pearl mist & serene ocean teal — eye-friendly',
+                  subtitle: 'Light blue, white & purple soft pastel theme',
                   icon: Icons.light_mode_rounded,
                   mode: ThemeMode.light,
                   isSelected: currentMode == ThemeMode.light,
@@ -498,7 +567,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 const SizedBox(height: 8),
                 _buildThemeOptionTile(
                   title: 'Dark Mode (අඳුරු මාදිලිය)',
-                  subtitle: 'Velvet midnight slate & soothing ocean sky',
+                  subtitle: 'Midnight blue, frosted mist & velvet purple',
                   icon: Icons.dark_mode_rounded,
                   mode: ThemeMode.dark,
                   isSelected: currentMode == ThemeMode.dark,
@@ -593,12 +662,31 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     final bg = AppTheme.getBackground(isDark);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: bg,
         extendBody: true,
-        body: Stack(
-          children: [
+        body: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: isDark
+                  ? const [
+                      Color(0xFF0C1426), // Deep Midnight Blue
+                      Color(0xFF111C34), // Indigo Slate
+                      Color(0xFF17142E), // Deep Soft Purple
+                    ]
+                  : const [
+                      Color(0xFFF0F7FF), // Light Blue-White
+                      Color(0xFFFFFFFF), // Cloud White
+                      Color(0xFFF5F0FF), // Soft Purple-White
+                      Color(0xFFEEF6FF), // Baby Sky-White
+                    ],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+          ),
+          child: Stack(
+            children: [
             RefreshIndicator(
               color: AppTheme.getPrimary(isDark),
               onRefresh: _loadDashboardData,
@@ -615,7 +703,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         DashboardHeaderBanner(
                           isDark: isDark,
                           currentThemeMode: ThemeService.themeModeNotifier.value,
-                          onThemeTap: _showThemeSelector,
+                          onThemeModeChanged: (mode) {
+                            ThemeService.setThemeMode(mode);
+                            setState(() {});
+                          },
+                          onThemeSettingsTap: _showThemeSelector,
                           onGuideTap: () => ScanGuideSheet.show(context),
                           onEmergencyTap: () {
                             Navigator.push(
@@ -682,6 +774,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                   onGalleryScan: () =>
                                       _pickAndAnalyzeImage(ImageSource.gallery),
                                 ),
+                                const SizedBox(height: 18),
+
+                                // 2.5 Interactive Today's Dose Schedule & Adherence Tracker
+                                TodayDoseTrackerCard(
+                                  isDark: isDark,
+                                  todayDoses: _todayDoses,
+                                  onToggleDose: _toggleDashboardDose,
+                                  onManageTap: _openRemindersManager,
+                                ),
                                 const SizedBox(height: 24),
 
                                 // 3. Smart Clinical Tools 2x2 Charming Bento Grid
@@ -710,11 +811,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
                                 // 5. Family Medicine Profiles Quick Filter Strip
                                 _buildSectionHeader(
-                                  titleEn: 'Family Care Profiles',
-                                  titleSi: 'පවුලේ සාමාජිකයන්',
+                                  titleEn: 'Family Care & Allergy Guard',
+                                  titleSi: 'පවුලේ සාමාජිකයන් සහ අසාත්මිකතා ආරක්ෂකය',
                                   isDark: isDark,
-                                  trailingText: 'Manage',
-                                  onTrailingTap: () => _openHistoryVault(),
+                                  trailingText: 'Edit Guard',
+                                  onTrailingTap: () => _openAllergyGuardSheet(),
                                 ),
                                 const SizedBox(height: 10),
                                 _buildFamilyProfilesStrip(isDark),
@@ -741,6 +842,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             // Loading Overlay during Vision Analysis
             if (_isAnalyzing) _buildAnalyzingOverlay(isDark),
           ],
+        ),
         ),
         bottomNavigationBar: FloatingDashboardDock(
           isDark: isDark,
@@ -841,8 +943,52 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   Widget _buildBentoToolsGrid(bool isDark) {
+    final totalGuardRules = _familyProfiles.fold<int>(
+      0,
+      (sum, p) => sum + p.healthGuardCount,
+    );
+    final takenDoses = _todayDoses.where((d) => d.isTakenToday).length;
+
     return Column(
       children: [
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: BentoToolCard(
+                  isDark: isDark,
+                  titleEn: 'Allergy Guard',
+                  titleSi: 'අසාත්මිකතා සහ රෝග ආරක්ෂකය',
+                  badgeText:
+                      totalGuardRules > 0 ? '$totalGuardRules ACTIVE' : 'SETUP',
+                  icon: Icons.health_and_safety_rounded,
+                  gradientColors: const [Color(0xFF1D4ED8), Color(0xFF60A5FA)],
+                  tintLight: const Color(0xFFEEE5FF),
+                  tintDark: const Color(0xFF2B1E4D),
+                  onTap: () => _openAllergyGuardSheet(),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: BentoToolCard(
+                  isDark: isDark,
+                  titleEn: 'Dose Reminders',
+                  titleSi: 'මාත්‍රා කාලසටහන සහ මතක් කිරීම්',
+                  badgeText: _todayDoses.isNotEmpty
+                      ? '$takenDoses/${_todayDoses.length} TODAY'
+                      : 'SCHEDULE',
+                  icon: Icons.alarm_on_rounded,
+                  gradientColors: const [Color(0xFF1D4ED8), Color(0xFF60A5FA)],
+                  tintLight: const Color(0xFFECE6FF),
+                  tintDark: const Color(0xFF251E4A),
+                  onTap: _openRemindersManager,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -854,9 +1000,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   titleSi: 'වෛද්‍ය බෙහෙත් තිණ්ඩු කියවීම',
                   badgeText: 'OCR AI',
                   icon: Icons.assignment_turned_in_rounded,
-                  gradientColors: const [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
-                  tintLight: const Color(0xFFF6F4FF),
-                  tintDark: const Color(0xFF211F38),
+                  gradientColors: const [Color(0xFF1D4ED8), Color(0xFF60A5FA)],
+                  tintLight: const Color(0xFFEEE5FF),
+                  tintDark: const Color(0xFF2B1E4D),
                   onTap: _showPrescriptionSourceSheet,
                 ),
               ),
@@ -868,9 +1014,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   titleSi: 'බෙහෙත් ගැටුම් පරීක්ෂාව',
                   badgeText: 'SAFETY',
                   icon: Icons.compare_arrows_rounded,
-                  gradientColors: const [Color(0xFF0EA5E9), Color(0xFF0284C7)],
-                  tintLight: const Color(0xFFF0F7FF),
-                  tintDark: const Color(0xFF19283D),
+                  gradientColors: const [Color(0xFF1D4ED8), Color(0xFF60A5FA)],
+                  tintLight: const Color(0xFFECE6FF),
+                  tintDark: const Color(0xFF251E4A),
                   onTap: () {
                     Navigator.push(
                       context,
@@ -896,9 +1042,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   titleSi: 'සුරැකි ඖෂධ සහ PDF වාර්තා',
                   badgeText: '${_savedMedicines.length} SAVED',
                   icon: Icons.inventory_2_rounded,
-                  gradientColors: const [Color(0xFF14B8A6), Color(0xFF0F766E)],
-                  tintLight: const Color(0xFFF0FDFA),
-                  tintDark: const Color(0xFF172C35),
+                  gradientColors: const [Color(0xFF1D4ED8), Color(0xFF60A5FA)],
+                  tintLight: const Color(0xFFEDE6FF),
+                  tintDark: const Color(0xFF271F4B),
                   onTap: () => _openHistoryVault(),
                 ),
               ),
@@ -910,9 +1056,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   titleSi: 'හදිසි ඇමතුම් සහ විෂ තොරතුරු',
                   badgeText: '24/7 SOS',
                   icon: Icons.emergency_rounded,
-                  gradientColors: const [Color(0xFFF43F5E), Color(0xFFE11D48)],
-                  tintLight: const Color(0xFFFFF1F3),
-                  tintDark: const Color(0xFF2D1E2B),
+                  gradientColors: const [Color(0xFF1D4ED8), Color(0xFF60A5FA)],
+                  tintLight: const Color(0xFFF0E7FF),
+                  tintDark: const Color(0xFF291E48),
                   onTap: () {
                     Navigator.push(
                       context,
@@ -937,7 +1083,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         width: double.infinity,
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: AppTheme.getCard(isDark),
+          gradient: AppTheme.getBlockGradient(isDark),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: AppTheme.getBorder(isDark),
@@ -1020,7 +1166,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   Widget _buildFamilyProfilesStrip(bool isDark) {
     return SizedBox(
-      height: 58,
+      height: 62,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
@@ -1032,6 +1178,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             profile: profile,
             medicineCount: _profileCounts[profile.id] ?? 0,
             onTap: () => _openHistoryVault(profileId: profile.id),
+            onGuardTap: () => _openAllergyGuardSheet(profileId: profile.id),
           );
         },
       ),
@@ -1050,7 +1197,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.getCard(isDark),
+        gradient: AppTheme.getBlockGradient(isDark),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppTheme.getBorder(isDark)),
       ),
@@ -1117,21 +1264,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   Widget _buildDailyWellnessTipCard(bool isDark) {
     final tip = _wellnessTips[_tipIndex % _wellnessTips.length];
-    final accent = isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706);
+    final accent = isDark ? const Color(0xFFA78BFA) : const Color(0xFF6D28D9);
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isDark
-              ? const [Color(0xFF252436), Color(0xFF1E293B)]
-              : const [Color(0xFFFFFBEB), Color(0xFFFEF6DC)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: AppTheme.getBlockGradient(isDark),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: accent.withValues(alpha: isDark ? 0.3 : 0.35),
+          color: AppTheme.getBorder(isDark),
+          width: 1.2,
         ),
       ),
       child: Row(
