@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import '../models/family_profile.dart';
+import '../models/medicine_analysis_result.dart';
 import '../services/api_key_service.dart';
 import '../services/database_service.dart';
 import '../services/gemini_service.dart';
 import '../services/theme_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/api_key_modal.dart';
+import '../widgets/dashboard_widgets.dart';
 import '../widgets/medical_terms_onboarding_modal.dart';
 import '../widgets/scan_guide_sheet.dart';
 import 'emergency_directory_screen.dart';
 import 'history_screen.dart';
 import 'interaction_checker_screen.dart';
+import 'pdf_report_screen.dart';
 import 'prescription_result_screen.dart';
 import 'result_screen.dart';
 
@@ -21,30 +27,108 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
+class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   final ImagePicker _picker = ImagePicker();
+  final ScrollController _scrollController = ScrollController();
+
   bool _hasApiKey = false;
   bool _isAnalyzing = false;
   String _analysisStatus = '';
+
+  // Live Dashboard Vault State
+  List<MedicineAnalysisResult> _savedMedicines = [];
+  List<FamilyProfile> _familyProfiles = FamilyProfile.defaultProfiles;
+  Map<String, int> _profileCounts = {};
+  int _alertCount = 0;
+  int _tipIndex = 0;
+
+  // Smooth Animations
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
+  late AnimationController _scanLineController;
+  late Animation<double> _scanLineAnimation;
+
+  static const List<Map<String, String>> _wellnessTips = [
+    {
+      'titleEn': 'Check Expiry Dates Monthly',
+      'titleSi': 'මසකට වරක් කල් ඉකුත්වීමේ දින පරීක්ෂා කරන්න',
+      'body': 'Store tablets & syrups away from bathroom humidity and direct sunlight to preserve effectiveness.',
+    },
+    {
+      'titleEn': 'Complete Your Antibiotic Course',
+      'titleSi': 'ප්‍රතිජීවක ඖෂධ නියමිත දින ගණන සම්පූර්ණ කරන්න',
+      'body': 'Never stop prescribed antibiotics early even if symptoms improve—always follow your doctor\'s schedule.',
+    },
+    {
+      'titleEn': 'Verify Drug Interactions First',
+      'titleSi': 'ඖෂධ කිහිපයක් එකවර ගැනීමට පෙර පරීක්ෂා කරන්න',
+      'body': 'Use the built-in Drug Interaction Checker before combining new over-the-counter medicines.',
+    },
+    {
+      'titleEn': 'Organize by Family Member',
+      'titleSi': 'පවුලේ සාමාජිකයන් අනුව ඖෂධ වෙන්කර තබන්න',
+      'body': 'Assign scanned medicines to Myself, Father, Mother, or Child profiles to avoid accidental mix-ups.',
+    },
+  ];
 
   @override
   void initState() {
     super.initState();
     _checkApiKey();
+    _loadDashboardData();
     _retrieveLostData();
+
     _pulseController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 1600),
     )..repeat(reverse: true);
-    _pulseAnimation = Tween<double>(begin: 0.96, end: 1.04).animate(
+    _pulseAnimation = Tween<double>(begin: 0.94, end: 1.05).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+    );
+
+    _scanLineController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2400),
+    )..repeat(reverse: true);
+    _scanLineAnimation = CurvedAnimation(
+      parent: _scanLineController,
+      curve: Curves.easeInOutSine,
     );
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       MedicalTermsOnboardingModal.showIfNeeded(context);
     });
+  }
+
+  /// Load live SQLite medicine vault stats, recent scans & family profiles safely
+  Future<void> _loadDashboardData() async {
+    try {
+      final profiles = await FamilyProfile.getAllProfiles();
+      final meds = await DatabaseService.getAllMedicines();
+
+      final counts = <String, int>{};
+      int alerts = 0;
+      for (final m in meds) {
+        counts[m.profileId] = (counts[m.profileId] ?? 0) + 1;
+        final days = m.daysUntilExpiry;
+        final hasExpiryAlert = m.isExpired || (days != null && days <= 30);
+        final hasLowStock = m.remainingPills != null && m.remainingPills! <= 5;
+        if (hasExpiryAlert || hasLowStock) {
+          alerts++;
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          _familyProfiles = profiles;
+          _savedMedicines = meds;
+          _profileCounts = counts;
+          _alertCount = alerts;
+        });
+      }
+    } catch (_) {
+      // Safe fallback when SQLite is unavailable (e.g., widget tests or web)
+    }
   }
 
   /// Retrieve photo if Android killed the Activity while camera was open
@@ -61,17 +145,33 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   @override
   void dispose() {
     _pulseController.dispose();
+    _scanLineController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
   Future<void> _checkApiKey() async {
-    final hasKey = await ApiKeyService.hasApiKey();
-    setState(() => _hasApiKey = hasKey);
+    try {
+      final hasKey = await ApiKeyService.hasApiKey();
+      if (mounted) {
+        setState(() => _hasApiKey = hasKey);
+      }
+    } catch (_) {}
+  }
+
+  /// Navigate to Vault/History and refresh dashboard metrics upon return
+  Future<void> _openHistoryVault({String profileId = 'all'}) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => HistoryScreen(initialProfileId: profileId),
+      ),
+    );
+    _loadDashboardData();
   }
 
   /// Capture image from Camera or Gallery with automatic optimization
   Future<void> _pickAndAnalyzeImage(ImageSource source) async {
-    // If no API key configured, prompt the user first
     if (!_hasApiKey) {
       final proceed = await _showApiKeyRequiredPrompt();
       if (!proceed) return;
@@ -80,12 +180,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     try {
       final XFile? pickedFile = await _picker.pickImage(
         source: source,
-        maxWidth: 1400, // Balanced for fast upload & crisp OCR
+        maxWidth: 1400,
         maxHeight: 1400,
         imageQuality: 80,
       );
 
-      if (pickedFile == null) return; // User cancelled
+      if (pickedFile == null) return;
       await _processImageFile(pickedFile);
     } catch (e) {
       if (!mounted) return;
@@ -103,13 +203,13 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
       });
 
       final bytes = await pickedFile.readAsBytes();
-      final mimeType = pickedFile.path.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+      final mimeType =
+          pickedFile.path.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
 
       setState(() {
         _analysisStatus = 'Extracting label text with Gemini Vision...';
       });
 
-      // Analyze with Gemini Multimodal Vision API
       final result = await GeminiService.analyzeMedicineImage(
         imageBytes: bytes,
         mimeType: mimeType,
@@ -120,19 +220,18 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         _analysisStatus = 'Formatting bilingual insights (Sinhala & English)...';
       });
 
-      // Persist to phone local SQLite database
       await DatabaseService.insertMedicine(result);
 
       if (!mounted) return;
       setState(() => _isAnalyzing = false);
 
-      // Open Result Screen
-      Navigator.push(
+      await Navigator.push(
         context,
         MaterialPageRoute(
           builder: (context) => ResultScreen(result: result),
         ),
       );
+      _loadDashboardData();
     } catch (e) {
       if (!mounted) return;
       setState(() => _isAnalyzing = false);
@@ -142,6 +241,11 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
   /// Start scanning and deciphering a doctor's handwritten prescription
   Future<void> _startPrescriptionScan(ImageSource source) async {
+    if (!_hasApiKey) {
+      final proceed = await _showApiKeyRequiredPrompt();
+      if (!proceed) return;
+    }
+
     try {
       final XFile? file = await _picker.pickImage(
         source: source,
@@ -153,7 +257,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
       setState(() {
         _isAnalyzing = true;
-        _analysisStatus = 'Deciphering Doctor Handwriting... / බෙහෙත් තිණ්ඩුව කියවමින් පවතී';
+        _analysisStatus =
+            'Deciphering Doctor Handwriting... / බෙහෙත් තිණ්ඩුව කියවමින් පවතී';
       });
 
       final bytes = await file.readAsBytes();
@@ -179,8 +284,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   }
 
   void _showPrescriptionSourceSheet() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showModalBottomSheet(
       context: context,
+      backgroundColor: isDark ? const Color(0xFF131F22) : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -192,27 +299,53 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 16),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(8),
+                      padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF6750A4).withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(10),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF7C3AED), Color(0xFF5B21B6)],
+                        ),
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.assignment_outlined, color: Color(0xFF6750A4), size: 24),
+                      child: const Icon(
+                        Icons.assignment_outlined,
+                        color: Colors.white,
+                        size: 22,
+                      ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 12),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Scan Doctor Prescription',
-                          style: GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.bold),
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                         Text(
                           'වෛද්‍ය බෙහෙත් තිණ්ඩු ස්කෑන් කරන්න',
-                          style: GoogleFonts.notoSansSinhala(fontSize: 12, color: const Color(0xFF6750A4), fontWeight: FontWeight.w600),
+                          style: GoogleFonts.notoSansSinhala(
+                            fontSize: 12,
+                            color: isDark
+                                ? const Color(0xFFC4B5FD)
+                                : const Color(0xFF6D28D9),
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ],
                     ),
@@ -220,24 +353,36 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 ),
                 const SizedBox(height: 16),
                 ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFE8DEF8),
-                    child: Icon(Icons.photo_camera_rounded, color: Color(0xFF6750A4)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
                   ),
-                  title: const Text('Capture with Camera (කැමරාවෙන් ඡායාරූප ගන්න)', style: TextStyle(fontWeight: FontWeight.bold)),
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFEDE9FE),
+                    child: Icon(Icons.photo_camera_rounded, color: Color(0xFF6D28D9)),
+                  ),
+                  title: const Text(
+                    'Capture with Camera (කැමරාවෙන් ඡායාරූප ගන්න)',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                  ),
                   subtitle: const Text('Position full A4/A5 slip in bright light'),
                   onTap: () {
                     Navigator.pop(context);
                     _startPrescriptionScan(ImageSource.camera);
                   },
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFE8DEF8),
-                    child: Icon(Icons.photo_library_rounded, color: Color(0xFF6750A4)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
                   ),
-                  title: const Text('Choose from Gallery (ගැලරියෙන් තෝරන්න)', style: TextStyle(fontWeight: FontWeight.bold)),
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFEDE9FE),
+                    child: Icon(Icons.photo_library_rounded, color: Color(0xFF6D28D9)),
+                  ),
+                  title: const Text(
+                    'Choose from Gallery (ගැලරියෙන් තෝරන්න)',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                  ),
                   subtitle: const Text('Select existing photo of prescription'),
                   onTap: () {
                     Navigator.pop(context);
@@ -256,6 +401,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     final result = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Row(
           children: [
             Icon(Icons.key_rounded, color: Color(0xFF00696B)),
@@ -323,8 +469,6 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     );
   }
 
-
-
   void _showThemeSelector() {
     final currentMode = ThemeService.themeModeNotifier.value;
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -362,7 +506,11 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                         color: const Color(0xFF00696B).withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.palette_rounded, color: Color(0xFF00696B), size: 22),
+                      child: const Icon(
+                        Icons.palette_rounded,
+                        color: Color(0xFF00696B),
+                        size: 22,
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Column(
@@ -379,7 +527,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                           'වර්ණ මාදිලිය තෝරන්න',
                           style: GoogleFonts.notoSansSinhala(
                             fontSize: 11.5,
-                            color: const Color(0xFF00696B),
+                            color: AppTheme.getPrimary(isDark),
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -430,7 +578,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     required bool isSelected,
     required bool isDark,
   }) {
-    final activeColor = isDark ? const Color(0xFF2DD4BF) : const Color(0xFF00696B);
+    final activeColor = AppTheme.getPrimary(isDark);
 
     return InkWell(
       onTap: () {
@@ -473,7 +621,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     subtitle,
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 11,
-                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      color: isDark
+                          ? const Color(0xFF94A3B8)
+                          : const Color(0xFF64748B),
                     ),
                   ),
                 ],
@@ -491,537 +641,448 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final bg = isDark ? const Color(0xFF091215) : const Color(0xFFF3F8F8);
 
-    return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 12,
-        title: Row(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: bg,
+        extendBody: true,
+        body: Stack(
+          children: [
+            RefreshIndicator(
+              color: AppTheme.getPrimary(isDark),
+              onRefresh: _loadDashboardData,
+              child: SingleChildScrollView(
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // 1. Curved Hero Greeting Header + Overlapping Floating Health KPI Strip
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        DashboardHeaderBanner(
+                          isDark: isDark,
+                          hasApiKey: _hasApiKey,
+                          currentThemeMode: ThemeService.themeModeNotifier.value,
+                          onApiKeyTap: () =>
+                              ApiKeyModal.show(context, onKeySaved: _checkApiKey),
+                          onThemeTap: _showThemeSelector,
+                          onGuideTap: () => ScanGuideSheet.show(context),
+                          onEmergencyTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    const EmergencyDirectoryScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        Positioned(
+                          left: 20,
+                          right: 20,
+                          bottom: -36,
+                          child: HealthStatsStrip(
+                            isDark: isDark,
+                            savedCount: _savedMedicines.length,
+                            profileCount: _familyProfiles.length,
+                            alertCount: _alertCount,
+                            onVaultTap: () => _openHistoryVault(),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 52),
+
+                    // Main Dashboard Body Content
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // 2. Signature Interactive AI Scanner Studio Card
+                          AiScannerStudioCard(
+                            isDark: isDark,
+                            pulseAnimation: _pulseAnimation,
+                            scanLineAnimation: _scanLineAnimation,
+                            onCameraScan: () =>
+                                _pickAndAnalyzeImage(ImageSource.camera),
+                            onGalleryScan: () =>
+                                _pickAndAnalyzeImage(ImageSource.gallery),
+                          ),
+                          const SizedBox(height: 24),
+
+                          // 3. Smart Clinical Tools 2x2 Charming Bento Grid
+                          _buildSectionHeader(
+                            titleEn: 'Clinical Care Suite',
+                            titleSi: 'විශේෂ සෞඛ්‍ය සේවා',
+                            isDark: isDark,
+                          ),
+                          const SizedBox(height: 12),
+                          _buildBentoToolsGrid(isDark),
+                          const SizedBox(height: 24),
+
+                          // 4. Recent Scans Live Showcase Carousel
+                          _buildSectionHeader(
+                            titleEn: 'Recent Medicine Vault',
+                            titleSi: 'මෑතකදී ස්කෑන් කළ ඖෂධ',
+                            isDark: isDark,
+                            trailingText: _savedMedicines.isNotEmpty
+                                ? 'View All (${_savedMedicines.length})'
+                                : null,
+                            onTrailingTap: () => _openHistoryVault(),
+                          ),
+                          const SizedBox(height: 12),
+                          _buildRecentScansSection(isDark),
+                          const SizedBox(height: 24),
+
+                          // 5. Family Medicine Profiles Quick Filter Strip
+                          _buildSectionHeader(
+                            titleEn: 'Family Care Profiles',
+                            titleSi: 'පවුලේ සාමාජිකයන්',
+                            isDark: isDark,
+                            trailingText: 'Manage',
+                            onTrailingTap: () => _openHistoryVault(),
+                          ),
+                          const SizedBox(height: 10),
+                          _buildFamilyProfilesStrip(isDark),
+                          const SizedBox(height: 24),
+
+                          // 6. Supported Formats & Daily Wellness Safety Tip
+                          _buildSupportedFormatsStrip(isDark),
+                          const SizedBox(height: 14),
+                          _buildDailyWellnessTipCard(isDark),
+
+                          // Bottom clearance for Floating Navigation Dock
+                          const SizedBox(height: 108),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // Loading Overlay during Vision Analysis
+            if (_isAnalyzing) _buildAnalyzingOverlay(isDark),
+          ],
+        ),
+        bottomNavigationBar: FloatingDashboardDock(
+          isDark: isDark,
+          onHomeTap: () {
+            if (_scrollController.hasClients) {
+              _scrollController.animateTo(
+                0,
+                duration: const Duration(milliseconds: 420),
+                curve: Curves.easeOutCubic,
+              );
+            }
+          },
+          onVaultTap: () => _openHistoryVault(),
+          onScanTap: () => _pickAndAnalyzeImage(ImageSource.camera),
+          onInteractionsTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const InteractionCheckerScreen(),
+              ),
+            );
+          },
+          onEmergencyTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const EmergencyDirectoryScreen(),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader({
+    required String titleEn,
+    required String titleSi,
+    required bool isDark,
+    String? trailingText,
+    VoidCallback? onTrailingTap,
+  }) {
+    final primary = AppTheme.getPrimary(isDark);
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                titleEn,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.getTextPrimary(isDark),
+                  letterSpacing: -0.3,
+                ),
+              ),
+              Text(
+                titleSi,
+                style: GoogleFonts.notoSansSinhala(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: primary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (trailingText != null && onTrailingTap != null)
+          TextButton(
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            onPressed: onTrailingTap,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  trailingText,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: primary,
+                  ),
+                ),
+                const SizedBox(width: 2),
+                Icon(Icons.arrow_forward_ios_rounded, size: 11, color: primary),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildBentoToolsGrid(bool isDark) {
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 12,
+      childAspectRatio: 1.08,
+      children: [
+        BentoToolCard(
+          isDark: isDark,
+          titleEn: 'Prescription OCR',
+          titleSi: 'වෛද්‍ය බෙහෙත් තිණ්ඩු කියවීම',
+          badgeText: 'OCR AI',
+          icon: Icons.assignment_turned_in_rounded,
+          gradientColors: const [Color(0xFF7C3AED), Color(0xFF5B21B6)],
+          tintLight: const Color(0xFFF5F3FF),
+          tintDark: const Color(0xFF1A1626),
+          onTap: _showPrescriptionSourceSheet,
+        ),
+        BentoToolCard(
+          isDark: isDark,
+          titleEn: 'Drug Interactions',
+          titleSi: 'බෙහෙත් ගැටුම් පරීක්ෂාව',
+          badgeText: 'SAFETY',
+          icon: Icons.compare_arrows_rounded,
+          gradientColors: const [Color(0xFF0284C7), Color(0xFF0369A1)],
+          tintLight: const Color(0xFFF0F9FF),
+          tintDark: const Color(0xFF0F1E28),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const InteractionCheckerScreen(),
+              ),
+            );
+          },
+        ),
+        BentoToolCard(
+          isDark: isDark,
+          titleEn: 'Medicine Vault',
+          titleSi: 'සුරැකි ඖෂධ සහ PDF වාර්තා',
+          badgeText: '${_savedMedicines.length} SAVED',
+          icon: Icons.inventory_2_rounded,
+          gradientColors: const [Color(0xFF0D9488), Color(0xFF0F766E)],
+          tintLight: const Color(0xFFF0FDFA),
+          tintDark: const Color(0xFF0E2122),
+          onTap: () => _openHistoryVault(),
+        ),
+        BentoToolCard(
+          isDark: isDark,
+          titleEn: 'Emergency 1990',
+          titleSi: 'හදිසි ඇමතුම් සහ විෂ තොරතුරු',
+          badgeText: '24/7 SOS',
+          icon: Icons.emergency_rounded,
+          gradientColors: const [Color(0xFFE11D48), Color(0xFFBE123C)],
+          tintLight: const Color(0xFFFFF1F2),
+          tintDark: const Color(0xFF261217),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const EmergencyDirectoryScreen(),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRecentScansSection(bool isDark) {
+    if (_savedMedicines.isEmpty) {
+      final primary = AppTheme.getPrimary(isDark);
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: AppTheme.getCard(isDark),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: AppTheme.getBorder(isDark),
+          ),
+        ),
+        child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(6),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFF00696B),
-                borderRadius: BorderRadius.circular(9),
+                color: primary.withValues(alpha: isDark ? 0.16 : 0.1),
+                borderRadius: BorderRadius.circular(14),
               ),
-              child: const Icon(Icons.document_scanner_rounded, color: Colors.white, size: 19),
+              child: Icon(Icons.medical_information_rounded, color: primary, size: 26),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'MedScan AI',
+                    'Your Medicine Vault is Ready',
                     style: GoogleFonts.plusJakartaSans(
+                      fontSize: 13.5,
                       fontWeight: FontWeight.w800,
-                      fontSize: 17,
+                      color: AppTheme.getTextPrimary(isDark),
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
+                  const SizedBox(height: 3),
                   Text(
-                    'ඖෂධ හඳුනාගැනීම',
-                    style: GoogleFonts.notoSansSinhala(
-                      fontSize: 10,
-                      color: const Color(0xFF00696B),
-                      fontWeight: FontWeight.w600,
+                    'Scan your first medicine label to unlock offline history, expiry alerts & clear PDF reports.',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11.5,
+                      color: AppTheme.getTextSecondary(isDark),
+                      height: 1.35,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
             ),
           ],
         ),
-        actions: [
-          // API Key status button
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: _hasApiKey ? 'Gemini API Key Configured' : 'Set Gemini API Key',
-            icon: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                const Icon(Icons.vpn_key_rounded, size: 21),
-                Positioned(
-                  right: -2,
-                  top: -2,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: _hasApiKey ? const Color(0xFF2E7D32) : Colors.orangeAccent,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
+      );
+    }
+
+    final recent = _savedMedicines.take(6).toList();
+    return SizedBox(
+      height: 114,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        itemCount: recent.length,
+        itemBuilder: (context, index) {
+          final med = recent[index];
+          return RecentMedicineCarouselCard(
+            isDark: isDark,
+            medicine: med,
+            onTap: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ResultScreen(result: med),
                 ),
-              ],
-            ),
-            onPressed: () => ApiKeyModal.show(context, onKeySaved: _checkApiKey),
-          ),
-          // Emergency Directory Button
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: 'Emergency Hotlines & Poisons Info',
-            icon: const Icon(Icons.emergency_rounded, color: Colors.redAccent, size: 21),
-            onPressed: () {
+              );
+              _loadDashboardData();
+            },
+            onPdfTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const EmergencyDirectoryScreen()),
+                MaterialPageRoute(
+                  builder: (context) => PdfReportScreen(result: med),
+                ),
               );
             },
-          ),
-          // Best practices guide button
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: 'Scanning Tips',
-            icon: const Icon(Icons.help_outline_rounded, size: 21),
-            onPressed: () => ScanGuideSheet.show(context),
-          ),
-          // Theme Mode Switcher
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: ThemeService.getLabel(ThemeService.themeModeNotifier.value),
-            icon: Icon(
-              ThemeService.themeModeNotifier.value == ThemeMode.dark
-                  ? Icons.dark_mode_rounded
-                  : (ThemeService.themeModeNotifier.value == ThemeMode.light
-                      ? Icons.light_mode_rounded
-                      : Icons.brightness_auto_rounded),
-              size: 21,
-            ),
-            onPressed: _showThemeSelector,
-          ),
-          // History button
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: 'Scan History',
-            icon: const Icon(Icons.history_rounded, size: 21),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const HistoryScreen()),
-              );
-            },
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: Stack(
-        children: [
-          SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Top Welcome / Mode Header
-                _buildHeroBanner(isDark),
-                const SizedBox(height: 20),
-
-                // Viewfinder / Interactive Camera Area
-                _buildScanTargetVisual(isDark),
-                const SizedBox(height: 24),
-
-                // Main Capture Action Buttons
-                _buildCaptureButtons(isDark),
-                const SizedBox(height: 16),
-
-                // Phase 6: Handwritten Doctor's Prescription Scanner Card
-                _buildPrescriptionScannerCard(isDark),
-                const SizedBox(height: 14),
-
-                // Phase 2: Drug Interaction Checker Card
-                _buildInteractionCheckerCard(isDark),
-                const SizedBox(height: 14),
-
-                // Phase 3: Emergency Helpline Quick Access Banner
-                _buildEmergencyHotlineBanner(isDark),
-                const SizedBox(height: 20),
-
-                // Supported Medicine Types Section
-                _buildSupportedTypesCard(isDark),
-                const SizedBox(height: 24),
-              ],
-            ),
-          ),
-
-          // Loading Overlay during Vision Analysis
-          if (_isAnalyzing) _buildAnalyzingOverlay(isDark),
-        ],
+          );
+        },
       ),
     );
   }
 
-  Widget _buildHeroBanner(bool isDark) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isDark
-              ? [const Color(0xFF003737), const Color(0xFF004D40)]
-              : [const Color(0xFFE0F2F1), const Color(0xFFE8F5E9)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? const Color(0xFF00696B) : const Color(0xFFB2DFDB),
-        ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF00696B),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: const Text(
-                    'MULTIMODAL VISION AI',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Photograph & Decipher Any Medicine',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : const Color(0xFF003737),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'පෙති, බිබිලි තීරු, සිරප් බෝතල් හෝ ආලේපන සිංහලෙන් සහ ඉංග්‍රීසියෙන් ක්ෂණිකව හඳුනාගන්න.',
-                  style: GoogleFonts.notoSansSinhala(
-                    fontSize: 12,
-                    color: isDark ? const Color(0xFFB2DFDB) : const Color(0xFF004D40),
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF004D40) : Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: const Icon(
-              Icons.auto_awesome_rounded,
-              color: Color(0xFF00696B),
-              size: 28,
-            ),
-          ),
-        ],
+  Widget _buildFamilyProfilesStrip(bool isDark) {
+    return SizedBox(
+      height: 58,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        itemCount: _familyProfiles.length,
+        itemBuilder: (context, index) {
+          final profile = _familyProfiles[index];
+          return FamilyProfileChip(
+            isDark: isDark,
+            profile: profile,
+            medicineCount: _profileCounts[profile.id] ?? 0,
+            onTap: () => _openHistoryVault(profileId: profile.id),
+          );
+        },
       ),
     );
   }
 
-  Widget _buildScanTargetVisual(bool isDark) {
-    return ScaleTransition(
-      scale: _pulseAnimation,
-      child: Container(
-        height: 220,
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF141C1C) : Colors.white,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: isDark ? const Color(0xFF233232) : const Color(0xFFE2EBEB),
-            width: 1.5,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF00696B).withValues(alpha: 0.06),
-              blurRadius: 20,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            // Viewfinder Corner Brackets
-            Positioned(
-              top: 16,
-              left: 16,
-              child: _buildCornerBracket(isTop: true, isLeft: true),
-            ),
-            Positioned(
-              top: 16,
-              right: 16,
-              child: _buildCornerBracket(isTop: true, isLeft: false),
-            ),
-            Positioned(
-              bottom: 16,
-              left: 16,
-              child: _buildCornerBracket(isTop: false, isLeft: true),
-            ),
-            Positioned(
-              bottom: 16,
-              right: 16,
-              child: _buildCornerBracket(isTop: false, isLeft: false),
-            ),
-
-            // Center Content
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF00696B).withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.camera_alt_rounded,
-                    size: 44,
-                    color: Color(0xFF00696B),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Align Medicine Package Here',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : const Color(0xFF191C1C),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'පැහැදිලි ආලෝකය යටතේ ඡායාරූපගත කරන්න',
-                  style: GoogleFonts.notoSansSinhala(
-                    fontSize: 12,
-                    color: isDark ? const Color(0xFF8C9E9E) : const Color(0xFF6C7C7C),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCornerBracket({required bool isTop, required bool isLeft}) {
-    const double size = 22;
-    const double thickness = 3.5;
-    const Color color = Color(0xFF00696B);
-
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        border: Border(
-          top: isTop ? const BorderSide(color: color, width: thickness) : BorderSide.none,
-          bottom: !isTop ? const BorderSide(color: color, width: thickness) : BorderSide.none,
-          left: isLeft ? const BorderSide(color: color, width: thickness) : BorderSide.none,
-          right: !isLeft ? const BorderSide(color: color, width: thickness) : BorderSide.none,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPrescriptionScannerCard(bool isDark) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1A29) : const Color(0xFFF7F2FA),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isDark ? const Color(0xFF49454F) : const Color(0xFFE8DEF8),
-          width: 1.2,
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: _showPrescriptionSourceSheet,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF6750A4),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Icon(
-                    Icons.assignment_turned_in_rounded,
-                    color: Colors.white,
-                    size: 26,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF6750A4).withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: const Text(
-                              'PHASE 6 • OCR',
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF6750A4),
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'Doctor Handwriting',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 11,
-                              color: isDark ? const Color(0xFFD0BCFF) : const Color(0xFF6750A4),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Prescription Scanner (බෙහෙත් තිණ්ඩු)',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : const Color(0xFF1D1B20),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'වෛද්‍ය අත්අකුරු කියවා මාත්‍රා මතක් කිරීම් සකසන්න',
-                        style: GoogleFonts.notoSansSinhala(
-                          fontSize: 11.5,
-                          color: isDark ? const Color(0xFFCAC4D0) : const Color(0xFF49454F),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 16,
-                  color: Color(0xFF6750A4),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCaptureButtons(bool isDark) {
-    return Row(
-      children: [
-        // Camera Button
-        Expanded(
-          flex: 3,
-          child: ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF00696B),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 18),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              elevation: 2,
-            ),
-            onPressed: () => _pickAndAnalyzeImage(ImageSource.camera),
-            icon: const Icon(Icons.photo_camera_rounded, size: 22),
-            label: const Text(
-              'Camera Scan',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        // Gallery Button
-        Expanded(
-          flex: 2,
-          child: OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF00696B),
-              side: const BorderSide(color: Color(0xFF00696B), width: 1.5),
-              padding: const EdgeInsets.symmetric(vertical: 18),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-            onPressed: () => _pickAndAnalyzeImage(ImageSource.gallery),
-            icon: const Icon(Icons.photo_library_outlined, size: 20),
-            label: const Text(
-              'Gallery',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSupportedTypesCard(bool isDark) {
+  Widget _buildSupportedFormatsStrip(bool isDark) {
+    final primary = AppTheme.getPrimary(isDark);
     final types = [
-      {'icon': Icons.medical_services_outlined, 'name': 'Tablets & Pills\n(පෙති වර්ග)'},
-      {'icon': Icons.view_column_rounded, 'name': 'Blister Strips\n(බිබිලි තීරු)'},
-      {'icon': Icons.vaccines_outlined, 'name': 'Syrup Bottles\n(සිරප් වර්ග)'},
-      {'icon': Icons.healing_outlined, 'name': 'Ointment Tubes\n(ආලේපන)'},
+      {'icon': Icons.medication_rounded, 'en': 'Tablets', 'si': 'පෙති'},
+      {'icon': Icons.view_column_rounded, 'en': 'Blisters', 'si': 'බිබිලි තීරු'},
+      {'icon': Icons.vaccines_outlined, 'en': 'Syrups', 'si': 'සිරප්'},
+      {'icon': Icons.healing_outlined, 'en': 'Ointments', 'si': 'ආලේපන'},
     ];
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF161F20) : Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isDark ? const Color(0xFF283636) : const Color(0xFFE2EDED),
-        ),
+        color: AppTheme.getCard(isDark),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppTheme.getBorder(isDark)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Supported Formats (හඳුනාගත හැකි වර්ග)',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : const Color(0xFF1E293B),
-            ),
-          ),
-          const SizedBox(height: 14),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Icon(Icons.check_circle_outline_rounded, size: 16, color: primary),
+              const SizedBox(width: 6),
+              Text(
+                'Supported Formats • හඳුනාගත හැකි වර්ග',
+                style: GoogleFonts.notoSansSinhala(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.getTextPrimary(isDark),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
             children: types.map((item) {
               return Expanded(
                 child: Column(
@@ -1029,23 +1090,29 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF00696B).withValues(alpha: 0.08),
-                        shape: BoxShape.circle,
+                        color: primary.withValues(alpha: isDark ? 0.14 : 0.08),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                       child: Icon(
                         item['icon'] as IconData,
-                        color: const Color(0xFF00696B),
+                        color: primary,
                         size: 20,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      item['name'] as String,
-                      textAlign: TextAlign.center,
+                      item['en'] as String,
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 10.5,
-                        color: isDark ? const Color(0xFF8C9E9E) : const Color(0xFF5A6B6B),
-                        height: 1.25,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.getTextPrimary(isDark),
+                      ),
+                    ),
+                    Text(
+                      item['si'] as String,
+                      style: GoogleFonts.notoSansSinhala(
+                        fontSize: 9.5,
+                        color: AppTheme.getTextSecondary(isDark),
                       ),
                     ),
                   ],
@@ -1058,37 +1125,148 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     );
   }
 
+  Widget _buildDailyWellnessTipCard(bool isDark) {
+    final tip = _wellnessTips[_tipIndex % _wellnessTips.length];
+    final accent = isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706);
 
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: isDark
+              ? const [Color(0xFF1E1A12), Color(0xFF1A1D1B)]
+              : const [Color(0xFFFFFBEB), Color(0xFFFEF3C7)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: accent.withValues(alpha: isDark ? 0.3 : 0.35),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: isDark ? 0.2 : 0.18),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(Icons.tips_and_updates_rounded, color: accent, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'DAILY SAFETY TIP',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        color: accent,
+                        letterSpacing: 0.7,
+                      ),
+                    ),
+                    const Spacer(),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () {
+                        setState(() {
+                          _tipIndex = (_tipIndex + 1) % _wellnessTips.length;
+                        });
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Next',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: accent,
+                              ),
+                            ),
+                            Icon(Icons.chevron_right_rounded, size: 15, color: accent),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  tip['titleEn']!,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.getTextPrimary(isDark),
+                  ),
+                ),
+                Text(
+                  tip['titleSi']!,
+                  style: GoogleFonts.notoSansSinhala(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: accent,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  tip['body']!,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11.5,
+                    color: AppTheme.getTextSecondary(isDark),
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _buildAnalyzingOverlay(bool isDark) {
+    final primary = AppTheme.getPrimary(isDark);
+
     return Container(
-      color: Colors.black.withValues(alpha: 0.65),
+      color: Colors.black.withValues(alpha: 0.68),
       width: double.infinity,
       height: double.infinity,
       child: Center(
         child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 32),
+          margin: const EdgeInsets.symmetric(horizontal: 30),
           padding: const EdgeInsets.all(28),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1A2424) : Colors.white,
-            borderRadius: BorderRadius.circular(24),
+            color: isDark ? const Color(0xFF132226) : Colors.white,
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(
+              color: primary.withValues(alpha: 0.3),
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.3),
+                color: Colors.black.withValues(alpha: 0.32),
                 blurRadius: 30,
-                offset: const Offset(0, 10),
+                offset: const Offset(0, 12),
               ),
             ],
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox(
+              SizedBox(
                 width: 56,
                 height: 56,
                 child: CircularProgressIndicator(
                   strokeWidth: 3.5,
-                  valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF00696B)),
+                  valueColor: AlwaysStoppedAnimation<Color>(primary),
                 ),
               ),
               const SizedBox(height: 22),
@@ -1096,141 +1274,37 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 'Analyzing Medicine Label',
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : const Color(0xFF191C1C),
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.getTextPrimary(isDark),
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 _analysisStatus,
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: GoogleFonts.notoSansSinhala(
                   fontSize: 13,
-                  color: isDark ? const Color(0xFF8C9E9E) : const Color(0xFF5A6A6A),
+                  color: AppTheme.getTextSecondary(isDark),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF00696B).withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
+                  color: primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Text(
+                child: Text(
                   'Powered by Google Gemini Multimodal Vision',
-                  style: TextStyle(
+                  style: GoogleFonts.plusJakartaSans(
                     fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF00696B),
+                    fontWeight: FontWeight.w700,
+                    color: primary,
                   ),
                 ),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInteractionCheckerCard(bool isDark) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF161F20) : Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isDark ? const Color(0xFF283636) : const Color(0xFFE2EDED),
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: const Color(0xFF0288D1).withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(Icons.compare_arrows_rounded, color: Color(0xFF0288D1), size: 24),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Drug Interaction Checker',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                    color: isDark ? Colors.white : const Color(0xFF1E293B),
-                  ),
-                ),
-                Text(
-                  'බෙහෙත් 2ක් එකවර ගැනීම ආරක්ෂිතදැයි පරීක්ෂා කරන්න',
-                  style: GoogleFonts.notoSansSinhala(
-                    fontSize: 11,
-                    color: isDark ? const Color(0xFF8C9E9E) : const Color(0xFF64748B),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF0288D1),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const InteractionCheckerScreen()),
-              );
-            },
-            child: const Text('Check', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEmergencyHotlineBanner(bool isDark) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const EmergencyDirectoryScreen()),
-        );
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF281313) : const Color(0xFFFFF1F2),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isDark ? const Color(0xFF5A2020) : const Color(0xFFFFCCD2),
-          ),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.emergency_rounded, color: Color(0xFFC62828), size: 22),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Emergency Hotlines & Poisons Info (1990 / 011-2686143)',
-                style: GoogleFonts.plusJakartaSans(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12,
-                  color: isDark ? const Color(0xFFFFB4AB) : const Color(0xFFBA1A1A),
-                ),
-              ),
-            ),
-            const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFFC62828)),
-          ],
         ),
       ),
     );

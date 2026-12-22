@@ -10,7 +10,12 @@ import 'pdf_report_screen.dart';
 import 'result_screen.dart';
 
 class HistoryScreen extends StatefulWidget {
-  const HistoryScreen({super.key});
+  final String initialProfileId;
+
+  const HistoryScreen({
+    super.key,
+    this.initialProfileId = 'all',
+  });
 
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
@@ -28,12 +33,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
   bool _biometricEnabled = false;
 
   // Phase 7: Family Profiles state
-  String _selectedProfileId = 'all';
+  late String _selectedProfileId;
   List<FamilyProfile> _familyProfiles = FamilyProfile.defaultProfiles;
 
   @override
   void initState() {
     super.initState();
+    _selectedProfileId = widget.initialProfileId;
     _initSecurityAndProfiles();
   }
 
