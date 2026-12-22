@@ -11,10 +11,12 @@ import 'result_screen.dart';
 
 class HistoryScreen extends StatefulWidget {
   final String initialProfileId;
+  final bool autoFocusSearch;
 
   const HistoryScreen({
     super.key,
     this.initialProfileId = 'all',
+    this.autoFocusSearch = false,
   });
 
   @override
@@ -457,6 +459,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   child: TextField(
+                    autofocus: widget.autoFocusSearch,
                     onChanged: (val) {
                       _searchQuery = val;
                       _loadHistory();

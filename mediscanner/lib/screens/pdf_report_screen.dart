@@ -97,7 +97,7 @@ class _PdfReportScreenState extends State<PdfReportScreen> {
             margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
             padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF131F22) : const Color(0xFFE2E8F0),
+              color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(

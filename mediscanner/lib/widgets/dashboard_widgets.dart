@@ -46,19 +46,19 @@ class DashboardHeaderBanner extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(20, topPadding + 14, 20, 54),
+      padding: EdgeInsets.fromLTRB(20, topPadding + 14, 20, 56),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isDark
               ? const [
-                  Color(0xFF062C30),
-                  Color(0xFF0B464B),
-                  Color(0xFF0A3248),
+                  Color(0xFF172554), // Deep Twilight Indigo
+                  Color(0xFF1E3A5F), // Velvet Sapphire
+                  Color(0xFF155E75), // Calm Ocean Mist
                 ]
               : const [
-                  Color(0xFF005B5E),
-                  Color(0xFF00797C),
-                  Color(0xFF0284C7),
+                  Color(0xFF0F6273), // Serene Ocean Teal
+                  Color(0xFF167B8E), // Calm Lagoon
+                  Color(0xFF288EBF), // Soft Cerulean Sky
                 ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -69,182 +69,196 @@ class DashboardHeaderBanner extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: (isDark ? const Color(0xFF000000) : const Color(0xFF00696B))
-                .withValues(alpha: isDark ? 0.45 : 0.25),
+            color: (isDark ? const Color(0xFF020617) : const Color(0xFF0F6273))
+                .withValues(alpha: isDark ? 0.5 : 0.22),
             blurRadius: 24,
             offset: const Offset(0, 10),
           ),
         ],
       ),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // Soft ambient glowing decorative circles
-          Positioned(
-            right: -36,
-            top: -32,
-            child: IgnorePointer(
-              child: Container(
-                width: 140,
-                height: 140,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: isDark ? 0.05 : 0.09),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: -28,
-            bottom: -44,
-            child: IgnorePointer(
-              child: Container(
-                width: 110,
-                height: 110,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFF2DD4BF).withValues(alpha: isDark ? 0.08 : 0.14),
-                ),
-              ),
-            ),
-          ),
-
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 780),
+          child: Stack(
+            clipBehavior: Clip.none,
             children: [
-              // Brand + Utility Icon Row
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(9),
+              // Soft ambient glowing decorative circles
+              Positioned(
+                right: -36,
+                top: -32,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 150,
+                    height: 150,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.28),
-                        width: 1,
-                      ),
-                    ),
-                    child: const Icon(
-                      Icons.document_scanner_rounded,
-                      color: Colors.white,
-                      size: 20,
+                      shape: BoxShape.circle,
+                      color: const Color(0xFF38BDF8)
+                          .withValues(alpha: isDark ? 0.08 : 0.14),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+              ),
+              Positioned(
+                left: -28,
+                bottom: -44,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 120,
+                    height: 120,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0xFF818CF8)
+                          .withValues(alpha: isDark ? 0.1 : 0.14),
+                    ),
+                  ),
+                ),
+              ),
+
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Brand + Utility Icon Row
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(9),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.26),
+                            width: 1,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.document_scanner_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'MedScan AI',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 18,
+                                color: Colors.white,
+                                letterSpacing: -0.3,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              'ඖෂධ හඳුනාගැනීමේ සහායක',
+                              style: GoogleFonts.notoSansSinhala(
+                                fontSize: 10.5,
+                                color: const Color(0xFFE0F2FE),
+                                fontWeight: FontWeight.w500,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                      // Frosted Glass Action Icons
+                      _GlassActionButton(
+                        tooltip: hasApiKey
+                            ? 'Gemini API Key Active'
+                            : 'Set Gemini API Key',
+                        icon: Icons.vpn_key_rounded,
+                        badgeColor: hasApiKey
+                            ? const Color(0xFF4ADE80)
+                            : const Color(0xFFFBBF24),
+                        onTap: onApiKeyTap,
+                      ),
+                      const SizedBox(width: 6),
+                      _GlassActionButton(
+                        tooltip: 'Scanning Tips',
+                        icon: Icons.lightbulb_outline_rounded,
+                        onTap: onGuideTap,
+                      ),
+                      const SizedBox(width: 6),
+                      _GlassActionButton(
+                        tooltip: 'Theme Mode',
+                        icon: currentThemeMode == ThemeMode.dark
+                            ? Icons.dark_mode_rounded
+                            : (currentThemeMode == ThemeMode.light
+                                ? Icons.light_mode_rounded
+                                : Icons.brightness_auto_rounded),
+                        onTap: onThemeTap,
+                      ),
+                      const SizedBox(width: 6),
+                      _GlassActionButton(
+                        tooltip: 'Emergency Hotlines (1990)',
+                        icon: Icons.emergency_rounded,
+                        iconColor: const Color(0xFFFECDD3),
+                        fillColor:
+                            const Color(0xFFE11D48).withValues(alpha: 0.32),
+                        onTap: onEmergencyTap,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+
+                  // Charming Greeting Chip + Bilingual Headline
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.22),
+                      ),
+                    ),
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        Icon(greetIcon,
+                            size: 14, color: const Color(0xFFFDE68A)),
+                        const SizedBox(width: 6),
                         Text(
-                          'MedScan AI',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 18,
-                            color: Colors.white,
-                            letterSpacing: -0.3,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          'ඖෂධ හඳුනාගැනීමේ සහායක',
+                          '$greetEn • $greetSi',
                           style: GoogleFonts.notoSansSinhala(
-                            fontSize: 10.5,
-                            color: const Color(0xFFCCFBF1),
-                            fontWeight: FontWeight.w500,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
                   ),
-                  // Frosted Glass Action Icons
-                  _GlassActionButton(
-                    tooltip: hasApiKey ? 'Gemini API Key Active' : 'Set Gemini API Key',
-                    icon: Icons.vpn_key_rounded,
-                    badgeColor: hasApiKey ? const Color(0xFF4ADE80) : const Color(0xFFFBBF24),
-                    onTap: onApiKeyTap,
+                  const SizedBox(height: 10),
+                  Text(
+                    'Your Smart Bilingual Medicine Companion',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      height: 1.2,
+                      letterSpacing: -0.4,
+                    ),
                   ),
-                  const SizedBox(width: 6),
-                  _GlassActionButton(
-                    tooltip: 'Scanning Tips',
-                    icon: Icons.lightbulb_outline_rounded,
-                    onTap: onGuideTap,
-                  ),
-                  const SizedBox(width: 6),
-                  _GlassActionButton(
-                    tooltip: 'Theme Mode',
-                    icon: currentThemeMode == ThemeMode.dark
-                        ? Icons.dark_mode_rounded
-                        : (currentThemeMode == ThemeMode.light
-                            ? Icons.light_mode_rounded
-                            : Icons.brightness_auto_rounded),
-                    onTap: onThemeTap,
-                  ),
-                  const SizedBox(width: 6),
-                  _GlassActionButton(
-                    tooltip: 'Emergency Hotlines (1990)',
-                    icon: Icons.emergency_rounded,
-                    iconColor: const Color(0xFFFECDD3),
-                    fillColor: const Color(0xFFE11D48).withValues(alpha: 0.35),
-                    onTap: onEmergencyTap,
+                  const SizedBox(height: 5),
+                  Text(
+                    'පෙති, බිබිලි තීරු, සිරප් හෝ වෛද්‍ය බෙහෙත් තිණ්ඩු සිංහලෙන් සහ ඉංග්‍රීසියෙන් ක්ෂණිකව හඳුනාගන්න.',
+                    style: GoogleFonts.notoSansSinhala(
+                      fontSize: 12,
+                      color: Colors.white.withValues(alpha: 0.9),
+                      height: 1.4,
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
-
-              // Charming Greeting Chip + Bilingual Headline
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.2),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(greetIcon, size: 14, color: const Color(0xFFFDE68A)),
-                    const SizedBox(width: 6),
-                    Text(
-                      '$greetEn • $greetSi',
-                      style: GoogleFonts.notoSansSinhala(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Your Smart Bilingual Medicine Companion',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                  height: 1.2,
-                  letterSpacing: -0.4,
-                ),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                'පෙති, බිබිලි තීරු, සිරප් හෝ වෛද්‍ය බෙහෙත් තිණ්ඩු සිංහලෙන් සහ ඉංග්‍රීසියෙන් ක්ෂණිකව හඳුනාගන්න.',
-                style: GoogleFonts.notoSansSinhala(
-                  fontSize: 12,
-                  color: Colors.white.withValues(alpha: 0.88),
-                  height: 1.4,
-                ),
-              ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -301,7 +315,10 @@ class _GlassActionButton extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: badgeColor,
                         shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFF005B5E), width: 1.2),
+                        border: Border.all(
+                          color: const Color(0xFF1E3A5F),
+                          width: 1.2,
+                        ),
                       ),
                     ),
                   ),
@@ -333,66 +350,77 @@ class HealthStatsStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cardColor = isDark ? const Color(0xFF132226) : Colors.white;
-    final borderColor = isDark ? const Color(0xFF21383D) : const Color(0xFFE0F2F1);
+    final cardColor = AppTheme.getCard(isDark);
+    final borderColor = AppTheme.getBorder(isDark);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: borderColor, width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: (isDark ? Colors.black : const Color(0xFF00696B))
-                .withValues(alpha: isDark ? 0.35 : 0.1),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 780),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+          decoration: BoxDecoration(
+            color: cardColor,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: borderColor, width: 1.1),
+            boxShadow: [
+              BoxShadow(
+                color: (isDark ? const Color(0xFF020617) : const Color(0xFF1E293B))
+                    .withValues(alpha: isDark ? 0.42 : 0.08),
+                blurRadius: 22,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _StatPill(
-              icon: Icons.medication_rounded,
-              accent: const Color(0xFF0D9488),
-              value: '$savedCount',
-              labelEn: 'Saved Meds',
-              labelSi: 'සුරැකි ඖෂධ',
-              isDark: isDark,
-              onTap: onVaultTap,
-            ),
+          child: Row(
+            children: [
+              Expanded(
+                child: _StatPill(
+                  icon: Icons.medication_rounded,
+                  accent: isDark
+                      ? const Color(0xFF2DD4BF)
+                      : const Color(0xFF0F766E),
+                  value: '$savedCount',
+                  labelEn: 'Saved Meds',
+                  labelSi: 'සුරැකි ඖෂධ',
+                  isDark: isDark,
+                  onTap: onVaultTap,
+                ),
+              ),
+              _verticalDivider(isDark),
+              Expanded(
+                child: _StatPill(
+                  icon: Icons.family_restroom_rounded,
+                  accent: isDark
+                      ? const Color(0xFF38BDF8)
+                      : const Color(0xFF0284C7),
+                  value: '$profileCount',
+                  labelEn: 'Family',
+                  labelSi: 'පවුලේ අය',
+                  isDark: isDark,
+                  onTap: onVaultTap,
+                ),
+              ),
+              _verticalDivider(isDark),
+              Expanded(
+                child: _StatPill(
+                  icon: alertCount > 0
+                      ? Icons.warning_amber_rounded
+                      : Icons.verified_user_rounded,
+                  accent: alertCount > 0
+                      ? const Color(0xFFF59E0B)
+                      : (isDark
+                          ? const Color(0xFF4ADE80)
+                          : const Color(0xFF16A34A)),
+                  value: alertCount > 0 ? '$alertCount' : 'Safe',
+                  labelEn: alertCount > 0 ? 'Alerts' : 'Vault Status',
+                  labelSi: alertCount > 0 ? 'අවධානයට' : 'ආරක්ෂිතයි',
+                  isDark: isDark,
+                  onTap: onVaultTap,
+                ),
+              ),
+            ],
           ),
-          _verticalDivider(isDark),
-          Expanded(
-            child: _StatPill(
-              icon: Icons.family_restroom_rounded,
-              accent: const Color(0xFF0284C7),
-              value: '$profileCount',
-              labelEn: 'Family',
-              labelSi: 'පවුලේ අය',
-              isDark: isDark,
-              onTap: onVaultTap,
-            ),
-          ),
-          _verticalDivider(isDark),
-          Expanded(
-            child: _StatPill(
-              icon: alertCount > 0
-                  ? Icons.warning_amber_rounded
-                  : Icons.verified_user_rounded,
-              accent: alertCount > 0
-                  ? const Color(0xFFD97706)
-                  : const Color(0xFF16A34A),
-              value: alertCount > 0 ? '$alertCount' : 'Safe',
-              labelEn: alertCount > 0 ? 'Alerts' : 'Vault Status',
-              labelSi: alertCount > 0 ? 'අවධානයට' : 'ආරක්ෂිතයි',
-              isDark: isDark,
-              onTap: onVaultTap,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -401,7 +429,7 @@ class HealthStatsStrip extends StatelessWidget {
     return Container(
       height: 36,
       width: 1,
-      color: isDark ? const Color(0xFF21383D) : const Color(0xFFE2E8F0),
+      color: AppTheme.getBorder(isDark),
     );
   }
 }
@@ -510,21 +538,23 @@ class AiScannerStudioCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = AppTheme.getPrimary(isDark);
+    final secondary = AppTheme.getSecondary(isDark);
 
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF111E22) : Colors.white,
+        color: AppTheme.getCard(isDark),
         borderRadius: BorderRadius.circular(26),
         border: Border.all(
-          color: primary.withValues(alpha: isDark ? 0.35 : 0.2),
-          width: 1.4,
+          color: AppTheme.getBorder(isDark),
+          width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: primary.withValues(alpha: isDark ? 0.14 : 0.09),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
+            color: (isDark ? const Color(0xFF020617) : const Color(0xFF1E293B))
+                .withValues(alpha: isDark ? 0.35 : 0.06),
+            blurRadius: 22,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -539,8 +569,8 @@ class AiScannerStudioCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: isDark
-                        ? [const Color(0xFF0D9488), const Color(0xFF0284C7)]
-                        : [const Color(0xFF00696B), const Color(0xFF0284C7)],
+                        ? const [Color(0xFF0284C7), Color(0xFF0D9488)]
+                        : const [Color(0xFF0F6273), Color(0xFF0284C7)],
                   ),
                   borderRadius: BorderRadius.circular(20),
                 ),
@@ -563,9 +593,10 @@ class AiScannerStudioCard extends StatelessWidget {
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF16A34A).withValues(alpha: isDark ? 0.2 : 0.1),
+                  color: (isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A))
+                      .withValues(alpha: isDark ? 0.16 : 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -574,8 +605,8 @@ class AiScannerStudioCard extends StatelessWidget {
                     Container(
                       width: 6,
                       height: 6,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF16A34A),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A),
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -585,7 +616,7 @@ class AiScannerStudioCard extends StatelessWidget {
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF16A34A),
+                        color: isDark ? const Color(0xFF86EFAC) : const Color(0xFF15803D),
                       ),
                     ),
                   ],
@@ -605,14 +636,14 @@ class AiScannerStudioCard extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: isDark
-                      ? const [Color(0xFF0B191D), Color(0xFF0E262B)]
-                      : const [Color(0xFFF0FDFA), Color(0xFFE0F2FE)],
+                      ? const [Color(0xFF131D31), Color(0xFF18263F)]
+                      : const [Color(0xFFF0F6FC), Color(0xFFEAF6F6)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: primary.withValues(alpha: isDark ? 0.28 : 0.22),
+                  color: primary.withValues(alpha: isDark ? 0.24 : 0.18),
                 ),
               ),
               child: Stack(
@@ -627,20 +658,20 @@ class AiScannerStudioCard extends StatelessWidget {
                         left: 20,
                         right: 20,
                         child: Container(
-                          height: 2.5,
+                          height: 2.2,
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               colors: [
                                 primary.withValues(alpha: 0.0),
-                                primary.withValues(alpha: 0.85),
+                                primary.withValues(alpha: 0.72),
                                 primary.withValues(alpha: 0.0),
                               ],
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: primary.withValues(alpha: 0.45),
-                                blurRadius: 10,
-                                spreadRadius: 1,
+                                color: primary.withValues(alpha: 0.3),
+                                blurRadius: 8,
+                                spreadRadius: 0.5,
                               ),
                             ],
                           ),
@@ -653,22 +684,38 @@ class AiScannerStudioCard extends StatelessWidget {
                   Positioned(
                     top: 12,
                     left: 12,
-                    child: _ViewfinderCorner(isTop: true, isLeft: true, color: primary),
+                    child: _ViewfinderCorner(
+                      isTop: true,
+                      isLeft: true,
+                      color: primary.withValues(alpha: 0.8),
+                    ),
                   ),
                   Positioned(
                     top: 12,
                     right: 12,
-                    child: _ViewfinderCorner(isTop: true, isLeft: false, color: primary),
+                    child: _ViewfinderCorner(
+                      isTop: true,
+                      isLeft: false,
+                      color: primary.withValues(alpha: 0.8),
+                    ),
                   ),
                   Positioned(
                     bottom: 12,
                     left: 12,
-                    child: _ViewfinderCorner(isTop: false, isLeft: true, color: primary),
+                    child: _ViewfinderCorner(
+                      isTop: false,
+                      isLeft: true,
+                      color: primary.withValues(alpha: 0.8),
+                    ),
                   ),
                   Positioned(
                     bottom: 12,
                     right: 12,
-                    child: _ViewfinderCorner(isTop: false, isLeft: false, color: primary),
+                    child: _ViewfinderCorner(
+                      isTop: false,
+                      isLeft: false,
+                      color: primary.withValues(alpha: 0.8),
+                    ),
                   ),
 
                   // Breathing Center Icon & Label
@@ -682,42 +729,52 @@ class AiScannerStudioCard extends StatelessWidget {
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               colors: isDark
-                                  ? const [Color(0xFF0D9488), Color(0xFF0284C7)]
-                                  : const [Color(0xFF00696B), Color(0xFF0D9488)],
+                                  ? const [Color(0xFF0EA5E9), Color(0xFF14B8A6)]
+                                  : const [Color(0xFF0F6273), Color(0xFF0284C7)],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
-                                color: primary.withValues(alpha: 0.35),
-                                blurRadius: 18,
+                                color: primary.withValues(alpha: 0.3),
+                                blurRadius: 16,
                                 offset: const Offset(0, 6),
                               ),
                             ],
                           ),
                           child: const Icon(
                             Icons.camera_alt_rounded,
-                            size: 32,
+                            size: 30,
                             color: Colors.white,
                           ),
                         ),
                       ),
                       const SizedBox(height: 11),
-                      Text(
-                        'Tap to Scan Medicine Package',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.getTextPrimary(isDark),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        child: Text(
+                          'Tap to Scan Medicine Package',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.getTextPrimary(isDark),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 3),
-                      Text(
-                        'පැහැදිලි ආලෝකය යටතේ ඖෂධය ඡායාරූපගත කරන්න',
-                        style: GoogleFonts.notoSansSinhala(
-                          fontSize: 11,
-                          color: AppTheme.getTextSecondary(isDark),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        child: Text(
+                          'පැහැදිලි ආලෝකය යටතේ ඖෂධය ඡායාරූපගත කරන්න',
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.notoSansSinhala(
+                            fontSize: 11,
+                            color: AppTheme.getTextSecondary(isDark),
+                          ),
                         ),
                       ),
                     ],
@@ -737,13 +794,13 @@ class AiScannerStudioCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: isDark
-                          ? const [Color(0xFF0D9488), Color(0xFF0284C7)]
-                          : const [Color(0xFF00696B), Color(0xFF00838F)],
+                          ? const [Color(0xFF0EA5E9), Color(0xFF14B8A6)]
+                          : const [Color(0xFF0F6273), Color(0xFF0284C7)],
                     ),
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF00696B).withValues(alpha: 0.3),
+                        color: secondary.withValues(alpha: isDark ? 0.25 : 0.22),
                         blurRadius: 12,
                         offset: const Offset(0, 5),
                       ),
@@ -777,8 +834,15 @@ class AiScannerStudioCard extends StatelessWidget {
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: primary,
-                    backgroundColor: primary.withValues(alpha: isDark ? 0.1 : 0.06),
-                    side: BorderSide(color: primary.withValues(alpha: 0.55), width: 1.4),
+                    backgroundColor: isDark
+                        ? const Color(0xFF162033)
+                        : primary.withValues(alpha: 0.06),
+                    side: BorderSide(
+                      color: isDark
+                          ? const Color(0xFF334155)
+                          : primary.withValues(alpha: 0.45),
+                      width: 1.4,
+                    ),
                     padding: const EdgeInsets.symmetric(vertical: 15),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
@@ -1044,7 +1108,7 @@ class RecentMedicineCarouselCard extends StatelessWidget {
                               width: 44,
                               height: 44,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => _fallbackThumb(primary),
+                              errorBuilder: (_, _, _) => _fallbackThumb(primary),
                             )
                           : _fallbackThumb(primary),
                     ),
@@ -1107,7 +1171,7 @@ class RecentMedicineCarouselCard extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
                           color: isDark
-                              ? const Color(0xFF1A2D31)
+                              ? const Color(0xFF162033)
                               : const Color(0xFFF1F5F9),
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -1258,6 +1322,204 @@ class FamilyProfileChip extends StatelessWidget {
   }
 }
 
+/// Sleek Quick-Search Pill Bar on the Dashboard to jump straight into Medicine Vault search.
+class DashboardSearchBar extends StatelessWidget {
+  final bool isDark;
+  final int savedCount;
+  final VoidCallback onTap;
+
+  const DashboardSearchBar({
+    super.key,
+    required this.isDark,
+    required this.savedCount,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = AppTheme.getPrimary(isDark);
+
+    return Material(
+      color: AppTheme.getCard(isDark),
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: AppTheme.getBorder(isDark),
+              width: 1.1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: (isDark ? Colors.black : const Color(0xFF0F172A))
+                    .withValues(alpha: isDark ? 0.2 : 0.04),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: isDark ? 0.16 : 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.search_rounded, size: 18, color: primary),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Search saved medicines...',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.getTextSecondary(isDark),
+                      ),
+                    ),
+                    Text(
+                      'සුරැකි ඖෂධ නාමයෙන් සොයන්න (සිංහල / English)',
+                      style: GoogleFonts.notoSansSinhala(
+                        fontSize: 10,
+                        color: AppTheme.getTextSecondary(isDark)
+                            .withValues(alpha: 0.78),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: isDark ? 0.16 : 0.09),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  savedCount > 0 ? '$savedCount Vault' : 'Vault',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Live Safety Alert Banner shown when any saved medicine is expired, expiring soon, or low on pills.
+class DashboardSafetyAlertBanner extends StatelessWidget {
+  final bool isDark;
+  final List<MedicineAnalysisResult> alertMedicines;
+  final VoidCallback onTap;
+
+  const DashboardSafetyAlertBanner({
+    super.key,
+    required this.isDark,
+    required this.alertMedicines,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (alertMedicines.isEmpty) return const SizedBox.shrink();
+
+    final first = alertMedicines.first;
+    final hasExpired = alertMedicines.any((m) => m.isExpired);
+    final accent = hasExpired
+        ? const Color(0xFFE11D48)
+        : const Color(0xFFD97706);
+
+    final summary = alertMedicines.length == 1
+        ? '${first.english.brandName}: ${first.isExpired ? "Expired" : (first.remainingPills != null && first.remainingPills! <= 5 ? "Only ${first.remainingPills} pills left" : "Expiring soon")}'
+        : '${first.english.brandName} & ${alertMedicines.length - 1} more need attention';
+
+    return Material(
+      color: isDark
+          ? accent.withValues(alpha: 0.15)
+          : accent.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: accent.withValues(alpha: isDark ? 0.4 : 0.3),
+              width: 1.2,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: isDark ? 0.25 : 0.16),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  hasExpired
+                      ? Icons.gpp_maybe_rounded
+                      : Icons.notifications_active_rounded,
+                  color: accent,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      hasExpired
+                          ? 'Expiry Safety Alert • අවධානයට'
+                          : 'Refill / Expiry Reminder • මතක් කිරීම',
+                      style: GoogleFonts.notoSansSinhala(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: accent,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      summary,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.getTextPrimary(isDark),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.arrow_forward_ios_rounded, size: 14, color: accent),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Floating Rounded Bottom Navigation Dock with glowing center Camera Scan action.
 class FloatingDashboardDock extends StatelessWidget {
   final bool isDark;
@@ -1285,94 +1547,102 @@ class FloatingDashboardDock extends StatelessWidget {
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-        child: Container(
-          height: 66,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: isDark
-                ? const Color(0xFF101F23).withValues(alpha: 0.96)
-                : Colors.white.withValues(alpha: 0.96),
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(
-              color: isDark ? const Color(0xFF21383D) : const Color(0xFFE0F2F1),
-              width: 1.2,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: (isDark ? Colors.black : const Color(0xFF00696B))
-                    .withValues(alpha: isDark ? 0.45 : 0.15),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _DockItem(
-                icon: Icons.dashboard_rounded,
-                label: 'Home',
-                isActive: true,
-                activeColor: primary,
-                isDark: isDark,
-                onTap: onHomeTap,
-              ),
-              _DockItem(
-                icon: Icons.inventory_2_rounded,
-                label: 'Vault',
-                isActive: false,
-                activeColor: primary,
-                isDark: isDark,
-                onTap: onVaultTap,
-              ),
-              // Center Glowing Scan Action Orb
-              GestureDetector(
-                onTap: onScanTap,
-                child: Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: isDark
-                          ? const [Color(0xFF2DD4BF), Color(0xFF0284C7)]
-                          : const [Color(0xFF00696B), Color(0xFF0284C7)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: primary.withValues(alpha: 0.42),
-                        blurRadius: 14,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Icon(
-                    Icons.qr_code_scanner_rounded,
-                    color: isDark ? const Color(0xFF042F2E) : Colors.white,
-                    size: 25,
-                  ),
+        child: Center(
+          heightFactor: 1.0,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Container(
+              height: 66,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? const Color(0xFF1E293B).withValues(alpha: 0.96)
+                    : Colors.white.withValues(alpha: 0.97),
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(
+                  color: AppTheme.getBorder(isDark),
+                  width: 1.2,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: (isDark
+                            ? const Color(0xFF020617)
+                            : const Color(0xFF1E293B))
+                        .withValues(alpha: isDark ? 0.5 : 0.12),
+                    blurRadius: 24,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
               ),
-              _DockItem(
-                icon: Icons.compare_arrows_rounded,
-                label: 'Interact',
-                isActive: false,
-                activeColor: primary,
-                isDark: isDark,
-                onTap: onInteractionsTap,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  _DockItem(
+                    icon: Icons.dashboard_rounded,
+                    label: 'Home',
+                    isActive: true,
+                    activeColor: primary,
+                    isDark: isDark,
+                    onTap: onHomeTap,
+                  ),
+                  _DockItem(
+                    icon: Icons.inventory_2_rounded,
+                    label: 'Vault',
+                    isActive: false,
+                    activeColor: primary,
+                    isDark: isDark,
+                    onTap: onVaultTap,
+                  ),
+                  // Center Glowing Scan Action Orb
+                  GestureDetector(
+                    onTap: onScanTap,
+                    child: Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: isDark
+                              ? const [Color(0xFF0EA5E9), Color(0xFF14B8A6)]
+                              : const [Color(0xFF0F6273), Color(0xFF0284C7)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: primary.withValues(alpha: 0.36),
+                            blurRadius: 14,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.qr_code_scanner_rounded,
+                        color: Colors.white,
+                        size: 25,
+                      ),
+                    ),
+                  ),
+                  _DockItem(
+                    icon: Icons.compare_arrows_rounded,
+                    label: 'Interact',
+                    isActive: false,
+                    activeColor: primary,
+                    isDark: isDark,
+                    onTap: onInteractionsTap,
+                  ),
+                  _DockItem(
+                    icon: Icons.emergency_rounded,
+                    label: 'SOS',
+                    isActive: false,
+                    activeColor: const Color(0xFFF43F5E),
+                    iconOverrideColor: const Color(0xFFF43F5E),
+                    isDark: isDark,
+                    onTap: onEmergencyTap,
+                  ),
+                ],
               ),
-              _DockItem(
-                icon: Icons.emergency_rounded,
-                label: 'SOS',
-                isActive: false,
-                activeColor: const Color(0xFFE11D48),
-                iconOverrideColor: const Color(0xFFE11D48),
-                isDark: isDark,
-                onTap: onEmergencyTap,
-              ),
-            ],
+            ),
           ),
         ),
       ),

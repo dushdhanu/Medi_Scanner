@@ -37,6 +37,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   // Live Dashboard Vault State
   List<MedicineAnalysisResult> _savedMedicines = [];
+  List<MedicineAnalysisResult> _alertMedicines = [];
   List<FamilyProfile> _familyProfiles = FamilyProfile.defaultProfiles;
   Map<String, int> _profileCounts = {};
   int _alertCount = 0;
@@ -47,6 +48,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   late Animation<double> _pulseAnimation;
   late AnimationController _scanLineController;
   late Animation<double> _scanLineAnimation;
+  late AnimationController _entranceController;
+  late Animation<double> _fadeAnimation;
 
   static const List<Map<String, String>> _wellnessTips = [
     {
@@ -95,6 +98,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       curve: Curves.easeInOutSine,
     );
 
+    _entranceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 550),
+    )..forward();
+    _fadeAnimation = CurvedAnimation(
+      parent: _entranceController,
+      curve: Curves.easeOutCubic,
+    );
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       MedicalTermsOnboardingModal.showIfNeeded(context);
     });
@@ -107,14 +119,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       final meds = await DatabaseService.getAllMedicines();
 
       final counts = <String, int>{};
-      int alerts = 0;
+      final alertMeds = <MedicineAnalysisResult>[];
       for (final m in meds) {
         counts[m.profileId] = (counts[m.profileId] ?? 0) + 1;
         final days = m.daysUntilExpiry;
         final hasExpiryAlert = m.isExpired || (days != null && days <= 30);
         final hasLowStock = m.remainingPills != null && m.remainingPills! <= 5;
         if (hasExpiryAlert || hasLowStock) {
-          alerts++;
+          alertMeds.add(m);
         }
       }
 
@@ -122,8 +134,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         setState(() {
           _familyProfiles = profiles;
           _savedMedicines = meds;
+          _alertMedicines = alertMeds;
           _profileCounts = counts;
-          _alertCount = alerts;
+          _alertCount = alertMeds.length;
         });
       }
     } catch (_) {
@@ -146,6 +159,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   void dispose() {
     _pulseController.dispose();
     _scanLineController.dispose();
+    _entranceController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -160,11 +174,17 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   /// Navigate to Vault/History and refresh dashboard metrics upon return
-  Future<void> _openHistoryVault({String profileId = 'all'}) async {
+  Future<void> _openHistoryVault({
+    String profileId = 'all',
+    bool autoFocusSearch = false,
+  }) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => HistoryScreen(initialProfileId: profileId),
+        builder: (context) => HistoryScreen(
+          initialProfileId: profileId,
+          autoFocusSearch: autoFocusSearch,
+        ),
       ),
     );
     _loadDashboardData();
@@ -287,7 +307,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     showModalBottomSheet(
       context: context,
-      backgroundColor: isDark ? const Color(0xFF131F22) : Colors.white,
+      backgroundColor: AppTheme.getCard(isDark),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -475,7 +495,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: isDark ? const Color(0xFF131F22) : Colors.white,
+      backgroundColor: AppTheme.getCard(isDark),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -538,7 +558,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 const SizedBox(height: 16),
                 _buildThemeOptionTile(
                   title: 'Light Mode (දීප්තිමත් මාදිලිය)',
-                  subtitle: 'Crisp clinical white & deep medical teal',
+                  subtitle: 'Soft pearl mist & serene ocean teal — eye-friendly',
                   icon: Icons.light_mode_rounded,
                   mode: ThemeMode.light,
                   isSelected: currentMode == ThemeMode.light,
@@ -547,7 +567,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 const SizedBox(height: 8),
                 _buildThemeOptionTile(
                   title: 'Dark Mode (අඳුරු මාදිලිය)',
-                  subtitle: 'Deep midnight slate & luminous mint',
+                  subtitle: 'Velvet midnight slate & soothing ocean sky',
                   icon: Icons.dark_mode_rounded,
                   mode: ThemeMode.dark,
                   isSelected: currentMode == ThemeMode.dark,
@@ -591,13 +611,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: isSelected
-              ? activeColor.withValues(alpha: isDark ? 0.2 : 0.1)
-              : (isDark ? const Color(0xFF0B1315) : const Color(0xFFF8FAFC)),
+              ? activeColor.withValues(alpha: isDark ? 0.18 : 0.1)
+              : AppTheme.getBackground(isDark),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: isSelected
-                ? activeColor
-                : (isDark ? const Color(0xFF1F3337) : const Color(0xFFE2E8F0)),
+            color: isSelected ? activeColor : AppTheme.getBorder(isDark),
             width: isSelected ? 1.5 : 1.0,
           ),
         ),
@@ -641,7 +659,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final bg = isDark ? const Color(0xFF091215) : const Color(0xFFF3F8F8);
+    final bg = AppTheme.getBackground(isDark);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -699,67 +717,92 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     const SizedBox(height: 52),
 
                     // Main Dashboard Body Content
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // 2. Signature Interactive AI Scanner Studio Card
-                          AiScannerStudioCard(
-                            isDark: isDark,
-                            pulseAnimation: _pulseAnimation,
-                            scanLineAnimation: _scanLineAnimation,
-                            onCameraScan: () =>
-                                _pickAndAnalyzeImage(ImageSource.camera),
-                            onGalleryScan: () =>
-                                _pickAndAnalyzeImage(ImageSource.gallery),
+                    FadeTransition(
+                      opacity: _fadeAnimation,
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 820),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // Quick Vault Search Bar
+                                DashboardSearchBar(
+                                  isDark: isDark,
+                                  savedCount: _savedMedicines.length,
+                                  onTap: () =>
+                                      _openHistoryVault(autoFocusSearch: true),
+                                ),
+                                if (_alertMedicines.isNotEmpty) ...[
+                                  const SizedBox(height: 12),
+                                  DashboardSafetyAlertBanner(
+                                    isDark: isDark,
+                                    alertMedicines: _alertMedicines,
+                                    onTap: () => _openHistoryVault(),
+                                  ),
+                                ],
+                                const SizedBox(height: 16),
+
+                                // 2. Signature Interactive AI Scanner Studio Card
+                                AiScannerStudioCard(
+                                  isDark: isDark,
+                                  pulseAnimation: _pulseAnimation,
+                                  scanLineAnimation: _scanLineAnimation,
+                                  onCameraScan: () =>
+                                      _pickAndAnalyzeImage(ImageSource.camera),
+                                  onGalleryScan: () =>
+                                      _pickAndAnalyzeImage(ImageSource.gallery),
+                                ),
+                                const SizedBox(height: 24),
+
+                                // 3. Smart Clinical Tools 2x2 Charming Bento Grid
+                                _buildSectionHeader(
+                                  titleEn: 'Clinical Care Suite',
+                                  titleSi: 'විශේෂ සෞඛ්‍ය සේවා',
+                                  isDark: isDark,
+                                ),
+                                const SizedBox(height: 12),
+                                _buildBentoToolsGrid(isDark),
+                                const SizedBox(height: 24),
+
+                                // 4. Recent Scans Live Showcase Carousel
+                                _buildSectionHeader(
+                                  titleEn: 'Recent Medicine Vault',
+                                  titleSi: 'මෑතකදී ස්කෑන් කළ ඖෂධ',
+                                  isDark: isDark,
+                                  trailingText: _savedMedicines.isNotEmpty
+                                      ? 'View All (${_savedMedicines.length})'
+                                      : null,
+                                  onTrailingTap: () => _openHistoryVault(),
+                                ),
+                                const SizedBox(height: 12),
+                                _buildRecentScansSection(isDark),
+                                const SizedBox(height: 24),
+
+                                // 5. Family Medicine Profiles Quick Filter Strip
+                                _buildSectionHeader(
+                                  titleEn: 'Family Care Profiles',
+                                  titleSi: 'පවුලේ සාමාජිකයන්',
+                                  isDark: isDark,
+                                  trailingText: 'Manage',
+                                  onTrailingTap: () => _openHistoryVault(),
+                                ),
+                                const SizedBox(height: 10),
+                                _buildFamilyProfilesStrip(isDark),
+                                const SizedBox(height: 24),
+
+                                // 6. Supported Formats & Daily Wellness Safety Tip
+                                _buildSupportedFormatsStrip(isDark),
+                                const SizedBox(height: 14),
+                                _buildDailyWellnessTipCard(isDark),
+
+                                // Bottom clearance for Floating Navigation Dock
+                                const SizedBox(height: 108),
+                              ],
+                            ),
                           ),
-                          const SizedBox(height: 24),
-
-                          // 3. Smart Clinical Tools 2x2 Charming Bento Grid
-                          _buildSectionHeader(
-                            titleEn: 'Clinical Care Suite',
-                            titleSi: 'විශේෂ සෞඛ්‍ය සේවා',
-                            isDark: isDark,
-                          ),
-                          const SizedBox(height: 12),
-                          _buildBentoToolsGrid(isDark),
-                          const SizedBox(height: 24),
-
-                          // 4. Recent Scans Live Showcase Carousel
-                          _buildSectionHeader(
-                            titleEn: 'Recent Medicine Vault',
-                            titleSi: 'මෑතකදී ස්කෑන් කළ ඖෂධ',
-                            isDark: isDark,
-                            trailingText: _savedMedicines.isNotEmpty
-                                ? 'View All (${_savedMedicines.length})'
-                                : null,
-                            onTrailingTap: () => _openHistoryVault(),
-                          ),
-                          const SizedBox(height: 12),
-                          _buildRecentScansSection(isDark),
-                          const SizedBox(height: 24),
-
-                          // 5. Family Medicine Profiles Quick Filter Strip
-                          _buildSectionHeader(
-                            titleEn: 'Family Care Profiles',
-                            titleSi: 'පවුලේ සාමාජිකයන්',
-                            isDark: isDark,
-                            trailingText: 'Manage',
-                            onTrailingTap: () => _openHistoryVault(),
-                          ),
-                          const SizedBox(height: 10),
-                          _buildFamilyProfilesStrip(isDark),
-                          const SizedBox(height: 24),
-
-                          // 6. Supported Formats & Daily Wellness Safety Tip
-                          _buildSupportedFormatsStrip(isDark),
-                          const SizedBox(height: 14),
-                          _buildDailyWellnessTipCard(isDark),
-
-                          // Bottom clearance for Floating Navigation Dock
-                          const SizedBox(height: 108),
-                        ],
+                        ),
                       ),
                     ),
                   ],
@@ -870,71 +913,90 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   Widget _buildBentoToolsGrid(bool isDark) {
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisSpacing: 12,
-      mainAxisSpacing: 12,
-      childAspectRatio: 1.08,
+    return Column(
       children: [
-        BentoToolCard(
-          isDark: isDark,
-          titleEn: 'Prescription OCR',
-          titleSi: 'වෛද්‍ය බෙහෙත් තිණ්ඩු කියවීම',
-          badgeText: 'OCR AI',
-          icon: Icons.assignment_turned_in_rounded,
-          gradientColors: const [Color(0xFF7C3AED), Color(0xFF5B21B6)],
-          tintLight: const Color(0xFFF5F3FF),
-          tintDark: const Color(0xFF1A1626),
-          onTap: _showPrescriptionSourceSheet,
-        ),
-        BentoToolCard(
-          isDark: isDark,
-          titleEn: 'Drug Interactions',
-          titleSi: 'බෙහෙත් ගැටුම් පරීක්ෂාව',
-          badgeText: 'SAFETY',
-          icon: Icons.compare_arrows_rounded,
-          gradientColors: const [Color(0xFF0284C7), Color(0xFF0369A1)],
-          tintLight: const Color(0xFFF0F9FF),
-          tintDark: const Color(0xFF0F1E28),
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const InteractionCheckerScreen(),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: BentoToolCard(
+                  isDark: isDark,
+                  titleEn: 'Prescription OCR',
+                  titleSi: 'වෛද්‍ය බෙහෙත් තිණ්ඩු කියවීම',
+                  badgeText: 'OCR AI',
+                  icon: Icons.assignment_turned_in_rounded,
+                  gradientColors: const [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
+                  tintLight: const Color(0xFFF6F4FF),
+                  tintDark: const Color(0xFF211F38),
+                  onTap: _showPrescriptionSourceSheet,
+                ),
               ),
-            );
-          },
-        ),
-        BentoToolCard(
-          isDark: isDark,
-          titleEn: 'Medicine Vault',
-          titleSi: 'සුරැකි ඖෂධ සහ PDF වාර්තා',
-          badgeText: '${_savedMedicines.length} SAVED',
-          icon: Icons.inventory_2_rounded,
-          gradientColors: const [Color(0xFF0D9488), Color(0xFF0F766E)],
-          tintLight: const Color(0xFFF0FDFA),
-          tintDark: const Color(0xFF0E2122),
-          onTap: () => _openHistoryVault(),
-        ),
-        BentoToolCard(
-          isDark: isDark,
-          titleEn: 'Emergency 1990',
-          titleSi: 'හදිසි ඇමතුම් සහ විෂ තොරතුරු',
-          badgeText: '24/7 SOS',
-          icon: Icons.emergency_rounded,
-          gradientColors: const [Color(0xFFE11D48), Color(0xFFBE123C)],
-          tintLight: const Color(0xFFFFF1F2),
-          tintDark: const Color(0xFF261217),
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const EmergencyDirectoryScreen(),
+              const SizedBox(width: 12),
+              Expanded(
+                child: BentoToolCard(
+                  isDark: isDark,
+                  titleEn: 'Drug Interactions',
+                  titleSi: 'බෙහෙත් ගැටුම් පරීක්ෂාව',
+                  badgeText: 'SAFETY',
+                  icon: Icons.compare_arrows_rounded,
+                  gradientColors: const [Color(0xFF0EA5E9), Color(0xFF0284C7)],
+                  tintLight: const Color(0xFFF0F7FF),
+                  tintDark: const Color(0xFF19283D),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const InteractionCheckerScreen(),
+                      ),
+                    );
+                  },
+                ),
               ),
-            );
-          },
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: BentoToolCard(
+                  isDark: isDark,
+                  titleEn: 'Medicine Vault',
+                  titleSi: 'සුරැකි ඖෂධ සහ PDF වාර්තා',
+                  badgeText: '${_savedMedicines.length} SAVED',
+                  icon: Icons.inventory_2_rounded,
+                  gradientColors: const [Color(0xFF14B8A6), Color(0xFF0F766E)],
+                  tintLight: const Color(0xFFF0FDFA),
+                  tintDark: const Color(0xFF172C35),
+                  onTap: () => _openHistoryVault(),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: BentoToolCard(
+                  isDark: isDark,
+                  titleEn: 'Emergency 1990',
+                  titleSi: 'හදිසි ඇමතුම් සහ විෂ තොරතුරු',
+                  badgeText: '24/7 SOS',
+                  icon: Icons.emergency_rounded,
+                  gradientColors: const [Color(0xFFF43F5E), Color(0xFFE11D48)],
+                  tintLight: const Color(0xFFFFF1F3),
+                  tintDark: const Color(0xFF2D1E2B),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const EmergencyDirectoryScreen(),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -1134,8 +1196,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isDark
-              ? const [Color(0xFF1E1A12), Color(0xFF1A1D1B)]
-              : const [Color(0xFFFFFBEB), Color(0xFFFEF3C7)],
+              ? const [Color(0xFF252436), Color(0xFF1E293B)]
+              : const [Color(0xFFFFFBEB), Color(0xFFFEF6DC)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -1245,7 +1307,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           margin: const EdgeInsets.symmetric(horizontal: 30),
           padding: const EdgeInsets.all(28),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF132226) : Colors.white,
+            color: AppTheme.getCard(isDark),
             borderRadius: BorderRadius.circular(26),
             border: Border.all(
               color: primary.withValues(alpha: 0.3),

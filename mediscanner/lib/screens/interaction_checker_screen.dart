@@ -298,7 +298,7 @@ class _InteractionCheckerScreenState extends State<InteractionCheckerScreen> {
     return Container(
       height: 160,
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF141C1C) : Colors.white,
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDark ? const Color(0xFF283636) : const Color(0xFFD2E0E0),
