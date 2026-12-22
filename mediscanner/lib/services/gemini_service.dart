@@ -92,7 +92,8 @@ You MUST respond strictly with a valid JSON object matching the following struct
   "generalWarning": "Medical Disclaimer: This AI analysis is for informational identification assistance only. Always consult a licensed physician or pharmacist before consuming any medicine."
 }
 
-If the image is NOT a medicine, or is too blurry/dark to recognize anything, set "isMedicine": false, "confidenceRating": "Uncertain", and provide constructive guidance in both Sinhala and English requesting a clearer photo with proper lighting.
+If the image is NOT a medicine, or is too blurry/dark to recognize anything, set "isMedicine": false, "confidenceRating": "Uncertain", and provide constructive guidance in both Sinhala and English requesting a clearer photo or a Doctor's Prescription.
+STRICT LOOSE PILL SAFETY RULE: If the photo shows a loose, unmarked/plain tablet or capsule WITHOUT clearly legible printed/engraved imprint letters, numbers, or brand logos, DO NOT GUESS its identity with high confidence. Set "confidenceRating": "Uncertain" (or "Low"), state clearly in "unreadableNotice" (in both Sinhala and English) that unmarked loose pills cannot be safely confirmed from a photo alone, and ask the user to upload their Doctor's Prescription (වෛද්‍ය බෙහෙත් තුණ්ඩුව) or blister strip for safe verification.
 ''';
 
   /// Get prioritized list of models to try
@@ -373,10 +374,18 @@ Finish with a clear medical disclaimer.
     );
   }
 
-  /// Decipher and analyze handwritten doctor's prescriptions using Gemini Multimodal OCR
-  static Future<PrescriptionAnalysisResult> analyzePrescriptionImage({
-    required Uint8List imageBytes,
-    String? imagePath,
+  /// Dedicated Loose Pill / Capsule Identifier using Gemini Vision + optional visual clues
+  /// Strictly refuses to over-claim unmarked plain pills and requests a Doctor's Prescription when unsure.
+  static Future<MedicineAnalysisResult> identifyLoosePill({
+    required Uint8List frontImageBytes,
+    Uint8List? backImageBytes,
+    String mimeType = 'image/jpeg',
+    String? imprintHint,
+    String? shapeHint,
+    String? colorHint,
+    String? scoreLineHint,
+    String? localImagePath,
+    FamilyProfile? activeProfile,
     String? customApiKey,
   }) async {
     final apiKey = (customApiKey != null && customApiKey.trim().isNotEmpty)
@@ -390,16 +399,183 @@ Finish with a clear medical disclaimer.
       );
     }
 
-    const prescriptionPrompt = '''
-You are a senior clinical pharmacist and medical OCR handwriting recognition expert specializing in deciphering doctors' cursive handwritten prescriptions, clinical notations, and Latin medical abbreviations.
+    final clueLines = <String>[];
+    if (imprintHint != null && imprintHint.trim().isNotEmpty) {
+      clueLines.add('- User-reported Imprint Code: "${imprintHint.trim()}"');
+    }
+    if (shapeHint != null && shapeHint.trim().isNotEmpty) {
+      clueLines.add('- User-reported Shape: ${shapeHint.trim()}');
+    }
+    if (colorHint != null && colorHint.trim().isNotEmpty) {
+      clueLines.add('- User-reported Color: ${colorHint.trim()}');
+    }
+    if (scoreLineHint != null && scoreLineHint.trim().isNotEmpty) {
+      clueLines.add('- User-reported Score Line: ${scoreLineHint.trim()}');
+    }
 
-Carefully examine this handwritten prescription image.
+    final cluesText = clueLines.isEmpty
+        ? 'No manual clues entered; inspect the photograph(s) carefully.'
+        : 'USER VISUAL CLUES:\n${clueLines.join('\n')}';
+
+    final profileContext =
+        AllergyGuardService.buildGeminiProfileContext(activeProfile);
+
+    final pillPrompt = '''
+$_systemInstruction
+
+SPECIALIZED TASK: LOOSE PILL / TABLET / CAPSULE IDENTIFICATION
+You are inspecting close-up image(s) of a loose pill, tablet, or capsule (front side${backImageBytes != null ? ' and back side' : ''}).
+$cluesText
+$profileContext
+
+CLINICAL SAFETY RULES FOR LOOSE PILLS (MUST FOLLOW):
+1. Examine any stamped/engraved/printed imprint letters, numbers, logos, capsule color combinations, score line, and shape.
+2. ONLY assign "confidenceRating": "High" or "Moderate" when the imprint code/logo/capsule marking is clearly visible and reliably matches a known medicine.
+3. If the pill is PLAIN / UNMARKED (no readable letters, numbers, or distinctive imprint), blurry, or visually ambiguous across multiple drugs:
+   - You MUST set "confidenceRating": "Uncertain" (or "Low").
+   - NEVER claim certainty!
+   - In "sinhala.brandName" write "තහවුරු නොකළ පෙත්ත (Unverified Pill)" and in "english.brandName" write "Unverified Loose Pill (Confirmation Needed)".
+   - In "sinhala.unreadableNotice" explicitly warn: "මෙම පෙත්තේ පැහැදිලි අකුරු හෝ අංක සලකුණක් හඳුනාගත නොහැක. සලකුණක් නැති තනි පෙති ඡායාරූපයකින් පමණක් 100% තහවුරු කිරීම අනතුරුදායකයි. කරුණාකර මෙයට අදාළ වෛද්‍ය බෙහෙත් තුණ්ඩුව (Prescription) ස්කෑන් කරන්න හෝ ෆාමසියකින් විමසන්න."
+   - In "english.unreadableNotice" explain clearly why it could not be safely confirmed and ask the user to upload their Doctor's Prescription.
+   - In "clinicalUses" explain that confirmation via prescription or blister pack is required before taking.
+4. When clearly identified, provide ALL comprehensive details in Sinhala and English: Brand, Generic, Strength, Clinical Uses (මොකටද මේක ගන්නේ), Detailed Usage Instructions, Side Effects, Precautions, Dietary Warnings, Storage, and SPC / Rajya Osu Sala alternative.
+5. Set "packageType": "Loose Tablet/Capsule".
+
+Output STRICT valid JSON only.
+''';
+
+    final modelsToTry = _getModelsToTry();
+    String? lastErrorMessage;
+
+    int i = 0;
+    while (i < modelsToTry.length) {
+      final modelName = modelsToTry[i];
+      i++;
+
+      for (int attempt = 0; attempt < 3; attempt++) {
+        try {
+          final model = GenerativeModel(
+            model: modelName,
+            apiKey: apiKey,
+            generationConfig: GenerationConfig(
+              temperature: 0.1,
+              responseMimeType: 'application/json',
+            ),
+          );
+
+          final parts = <Part>[
+            TextPart(pillPrompt),
+            DataPart(mimeType, frontImageBytes),
+            if (backImageBytes != null) DataPart(mimeType, backImageBytes),
+          ];
+
+          final response = await model.generateContent([Content.multi(parts)]);
+          final rawText = response.text;
+          if (rawText == null || rawText.trim().isEmpty) {
+            throw const GeminiServiceException(
+              'Gemini Vision returned an empty response. Please take a closer, brighter photo of the pill.',
+              code: 'EMPTY_RESPONSE',
+            );
+          }
+
+          final cleanedJson = _extractJson(rawText);
+          final decoded = jsonDecode(cleanedJson);
+          if (decoded is! Map<String, dynamic>) {
+            throw const GeminiServiceException(
+              'Unexpected data format returned from AI model. Please try again.',
+              code: 'INVALID_JSON_STRUCTURE',
+            );
+          }
+
+          _cachedWorkingModel = modelName;
+          return MedicineAnalysisResult.fromJson(
+            decoded,
+            imagePath: localImagePath,
+          ).copyWith(
+            profileId: activeProfile?.id ?? 'self',
+          );
+        } on GenerativeAIException catch (e) {
+          final msg = e.message.toLowerCase();
+          if (msg.contains('503') ||
+              msg.contains('high demand') ||
+              msg.contains('unavailable') ||
+              msg.contains('overloaded')) {
+            if (attempt < 2) {
+              await Future.delayed(Duration(milliseconds: 1500 * (attempt + 1)));
+              continue;
+            }
+          }
+          if (_isModelUnavailableOrBusy(msg)) {
+            lastErrorMessage = e.message;
+            break;
+          }
+          rethrow;
+        } catch (e) {
+          if (e is GeminiServiceException) rethrow;
+          final errorStr = e.toString().toLowerCase();
+          if (_isModelUnavailableOrBusy(errorStr)) {
+            lastErrorMessage = e.toString();
+            break;
+          }
+          throw GeminiServiceException(
+            'Failed to identify loose pill: $e',
+            code: 'PILL_ID_ERROR',
+          );
+        }
+      }
+    }
+
+    throw GeminiServiceException(
+      'Could not access Gemini model for loose pill identification: $lastErrorMessage',
+      code: 'MODEL_UNAVAILABLE',
+    );
+  }
+
+  /// Decipher and analyze handwritten doctor's prescriptions using Gemini Multimodal OCR.
+  /// Optionally accepts an unsure pill photo to cross-match the pill against prescribed items.
+  static Future<PrescriptionAnalysisResult> analyzePrescriptionImage({
+    required Uint8List imageBytes,
+    String? imagePath,
+    Uint8List? referencePillBytes,
+    String? referencePillHint,
+    FamilyProfile? activeProfile,
+    String? customApiKey,
+  }) async {
+    final apiKey = (customApiKey != null && customApiKey.trim().isNotEmpty)
+        ? customApiKey.trim()
+        : await ApiKeyService.getApiKey();
+
+    if (apiKey.isEmpty) {
+      throw const GeminiServiceException(
+        'Gemini API key is missing in the .env file. Please verify GEMINI_API_KEY in .env.',
+        code: 'MISSING_API_KEY',
+      );
+    }
+
+    final profileContext =
+        AllergyGuardService.buildGeminiProfileContext(activeProfile);
+    final pillCrossCheckBlock = referencePillBytes != null
+        ? '''
+EXTRA CROSS-MATCH TASK:
+The user also provided a SECOND image showing an UNVERIFIED LOOSE PILL that could not be confirmed alone${referencePillHint != null && referencePillHint.isNotEmpty ? ' (Notes: $referencePillHint)' : ''}.
+Compare the visual appearance (color, shape, size, imprint) of that loose pill against EVERY medicine listed on the prescription.
+- If one prescribed medicine strongly matches the pill's typical physical appearance, set "isMatchedToScannedPill": true on that item and explain the match clearly in "pillMatchSummaryEn" and "pillMatchSummarySi".
+- If still ambiguous, explain which candidate(s) on the prescription it might be and advise confirming with the dispensing pharmacist.
+'''
+        : '';
+
+    final prescriptionPrompt = '''
+You are a senior Sri Lankan clinical pharmacist and medical OCR handwriting recognition expert specializing in deciphering doctors' cursive handwritten prescriptions, clinical notations, and Latin medical abbreviations.
+$profileContext
+$pillCrossCheckBlock
+
+Carefully examine the handwritten prescription image (Image 1).
 Identify:
 1. Doctor or Hospital/Clinic Name and Date (if visible).
 2. Patient Name (if visible).
-3. The list of all prescribed medicines line-by-line.
+3. The list of ALL prescribed medicines line-by-line with COMPLETE bilingual clinical details.
 
-For each medication line, extract:
+For EACH medication line, extract ALL of the following:
 - "drugName": Brand or generic medicine name (e.g. "Amoxicillin", "Paracetamol", "Omeprazole", "Metformin").
 - "genericName": Active chemical compound name.
 - "dosageStrength": Strength / formulation (e.g. "500mg tab", "250mg/5ml syrup", "20mg cap").
@@ -417,7 +593,18 @@ For each medication line, extract:
 - "mealTimingSi": One of: "කෑමට පෙර", "කෑමට පසු", "ආහාර සමඟ", "සඳහන්ව නැත".
 - "duration": Duration of treatment in English (e.g. "5 days", "1 week", "1 month"). Note: "x 5/7" means 5 days, "x 2/52" means 2 weeks, "x 1/12" means 1 month.
 - "durationSi": Treatment duration in Sinhala (e.g. "දින 5ක්", "සති 2ක්", "මාස 1ක්").
-- "specialPrecautions": Any warning, e.g., "Complete full antibiotic course", "Take with plenty of water".
+- "clinicalUsesEn": Array of 2-3 clear reasons what this medicine is taken for (English).
+- "clinicalUsesSi": Array of 2-3 clear reasons in natural Sinhala explaining මොකටද මේක ගන්නේ (e.g. "බැක්ටීරියා ආසාදන සුව කිරීමට").
+- "sideEffectsEn": Array of 2-3 common side effects in English.
+- "sideEffectsSi": Array of 2-3 common side effects in natural Sinhala.
+- "specialPrecautions": Key safety warning in English (e.g. "Complete full antibiotic course", "May cause drowsiness").
+- "specialPrecautionsSi": Same safety warning in natural Sinhala (e.g. "ප්‍රතිජීවක මාත්‍රාව සම්පූර්ණ දින ගණනම ගන්න", "නිදිමත ඇති විය හැක").
+- "foodAdviceEn": Specific food/drink advice in English (e.g. "Take with plenty of water; avoid alcohol").
+- "foodAdviceSi": Specific food/drink advice in natural Sinhala (e.g. "වතුර වැඩිපුර බොන්න; මධ්‍යසාර වළකින්න").
+- "pillAppearanceEn": Typical physical appearance of this tablet/capsule/syrup in Sri Lanka so the patient can recognize it (e.g. "White round scored tablet", "Yellow-red capsule").
+- "pillAppearanceSi": Typical physical appearance in Sinhala (e.g. "සුදු පැහැති රවුම් පෙත්ත", "කහ-රතු කරල").
+- "spcAlternative": Approved Sri Lankan SPC / Rajya Osu Sala affordable generic equivalent (if applicable).
+- "isMatchedToScannedPill": boolean (true ONLY if Image 2 pill was provided and matches this prescribed medicine).
 
 Return STRICT VALID JSON ONLY (no markdown formatting, no commentary):
 {
@@ -436,11 +623,24 @@ Return STRICT VALID JSON ONLY (no markdown formatting, no commentary):
       "mealTimingSi": "string",
       "duration": "string",
       "durationSi": "string",
-      "specialPrecautions": "string or null"
+      "clinicalUsesEn": ["string"],
+      "clinicalUsesSi": ["string"],
+      "sideEffectsEn": ["string"],
+      "sideEffectsSi": ["string"],
+      "specialPrecautions": "string or null",
+      "specialPrecautionsSi": "string or null",
+      "foodAdviceEn": "string or null",
+      "foodAdviceSi": "string or null",
+      "pillAppearanceEn": "string or null",
+      "pillAppearanceSi": "string or null",
+      "spcAlternative": "string or null",
+      "isMatchedToScannedPill": false
     }
   ],
-  "clinicalNotesEn": "string",
-  "clinicalNotesSi": "string",
+  "clinicalNotesEn": "Overall clinical guidance summary for this prescription",
+  "clinicalNotesSi": "මෙම බෙහෙත් තුණ්ඩුව පිළිබඳ සමස්ත වෛද්‍ය උපදෙස් සාරාංශය",
+  "pillMatchSummaryEn": string or null,
+  "pillMatchSummarySi": string or null,
   "generalWarning": "Handwritten prescriptions must be formally checked and dispensed by a licensed registered pharmacist."
 }
 ''';
@@ -458,12 +658,20 @@ Return STRICT VALID JSON ONLY (no markdown formatting, no commentary):
           final model = GenerativeModel(
             model: modelName,
             apiKey: apiKey,
+            generationConfig: GenerationConfig(
+              temperature: 0.15,
+              responseMimeType: 'application/json',
+            ),
           );
 
-          final response = await model.generateContent([
-            Content.text(prescriptionPrompt),
-            Content.data('image/jpeg', imageBytes),
-          ]);
+          final parts = <Part>[
+            TextPart(prescriptionPrompt),
+            DataPart('image/jpeg', imageBytes),
+            if (referencePillBytes != null)
+              DataPart('image/jpeg', referencePillBytes),
+          ];
+
+          final response = await model.generateContent([Content.multi(parts)]);
 
           final rawText = response.text;
           if (rawText == null || rawText.trim().isEmpty) {
@@ -474,12 +682,18 @@ Return STRICT VALID JSON ONLY (no markdown formatting, no commentary):
           }
 
           final cleanedJson = _extractJson(rawText);
-          final Map<String, dynamic> decoded = jsonDecode(cleanedJson) as Map<String, dynamic>;
+          final Map<String, dynamic> decoded =
+              jsonDecode(cleanedJson) as Map<String, dynamic>;
           _cachedWorkingModel = modelName;
-          return PrescriptionAnalysisResult.fromJson(decoded, imagePath: imagePath);
+          return PrescriptionAnalysisResult.fromJson(
+            decoded,
+            imagePath: imagePath,
+          );
         } on GenerativeAIException catch (e) {
           final msg = e.message.toLowerCase();
-          if (msg.contains('503') || msg.contains('high demand') || msg.contains('unavailable')) {
+          if (msg.contains('503') ||
+              msg.contains('high demand') ||
+              msg.contains('unavailable')) {
             if (attempt < 2) {
               await Future.delayed(Duration(milliseconds: 1500 * (attempt + 1)));
               continue;

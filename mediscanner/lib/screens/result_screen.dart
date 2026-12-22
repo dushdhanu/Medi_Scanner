@@ -1,15 +1,19 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/family_profile.dart';
 import '../models/medicine_analysis_result.dart';
 import '../services/allergy_guard_service.dart';
 import '../services/database_service.dart';
+import '../services/gemini_service.dart';
 import '../services/notification_service.dart';
 import '../services/tts_service.dart';
 import '../theme/app_theme.dart';
 import 'pdf_report_screen.dart';
+import 'prescription_result_screen.dart';
 import '../widgets/family_health_profile_sheet.dart';
 import '../widgets/medical_disclaimer_banner.dart';
 import '../widgets/medicine_detail_card.dart';
@@ -17,10 +21,12 @@ import '../widgets/reminder_dialog.dart';
 
 class ResultScreen extends StatefulWidget {
   final MedicineAnalysisResult result;
+  final Uint8List? referenceImageBytes;
 
   const ResultScreen({
     super.key,
     required this.result,
+    this.referenceImageBytes,
   });
 
   @override
@@ -30,8 +36,10 @@ class ResultScreen extends StatefulWidget {
 class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final TtsService _ttsService = TtsService();
+  final ImagePicker _picker = ImagePicker();
   late MedicineAnalysisResult _currentResult;
   late int _pillCount;
+  bool _isVerifyingPrescription = false;
   List<FamilyProfile> _familyProfiles = FamilyProfile.defaultProfiles;
 
   @override
@@ -68,6 +76,65 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
     );
     if (updated == true) {
       await _reloadFamilyProfiles();
+    }
+  }
+
+  bool get _isUncertainOrLowConfidence {
+    final conf = _currentResult.confidenceRating.toLowerCase().trim();
+    return !_currentResult.isMedicine || conf == 'uncertain' || conf == 'low';
+  }
+
+  /// Request the Doctor's Prescription when a scanned pill is not 100% certain,
+  /// then read the prescription and cross-match it against the scanned pill!
+  Future<void> _verifyWithPrescription(ImageSource source) async {
+    try {
+      final XFile? file = await _picker.pickImage(
+        source: source,
+        maxWidth: 1800,
+        maxHeight: 1800,
+        imageQuality: 90,
+      );
+      if (file == null) return;
+
+      setState(() => _isVerifyingPrescription = true);
+
+      final rxBytes = await file.readAsBytes();
+      Uint8List? pillBytes = widget.referenceImageBytes;
+      if (pillBytes == null &&
+          !kIsWeb &&
+          _currentResult.imagePath != null &&
+          File(_currentResult.imagePath!).existsSync()) {
+        pillBytes = await File(_currentResult.imagePath!).readAsBytes();
+      }
+
+      final rxResult = await GeminiService.analyzePrescriptionImage(
+        imageBytes: rxBytes,
+        imagePath: file.path,
+        referencePillBytes: pillBytes,
+        referencePillHint:
+            'Initial uncertain scan: ${_currentResult.english.brandName} (${_currentResult.packageType})',
+        activeProfile: _assignedProfile,
+      );
+
+      if (!mounted) return;
+      setState(() => _isVerifyingPrescription = false);
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => PrescriptionResultScreen(result: rxResult),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isVerifyingPrescription = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not read prescription: $e'),
+          backgroundColor: Colors.red.shade700,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 
@@ -371,8 +438,8 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                     _buildExpiryAndInventoryCard(isDark),
                     const SizedBox(height: 10),
 
-                    // Uncertainty Warning if not recognized or blurry
-                    if (!res.isMedicine || res.confidenceRating.toLowerCase() == 'uncertain')
+                    // Uncertainty / Unverified Pill Warning + Doctor's Prescription Request
+                    if (_isUncertainOrLowConfidence)
                       _buildUncertaintyNotice(isDark),
 
                     // Material 3 TabBar Container
@@ -1123,29 +1190,133 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
   }
 
   Widget _buildUncertaintyNotice(bool isDark) {
+    final btnColor = AppTheme.getButtonColor(isDark);
+    const dangerColor = Color(0xFFDC2626);
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF3E0),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFFFB74D)),
+        color: dangerColor.withValues(alpha: isDark ? 0.2 : 0.08),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: dangerColor, width: 1.5),
       ),
-      child: const Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.warning_amber_rounded, color: Color(0xFFE65100), size: 24),
-          SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              'Label text appears partially blurry or obscured. The AI has provided best-effort identification, but please inspect the physical package and consult a pharmacist.',
-              style: TextStyle(
-                fontSize: 12.5,
-                color: Color(0xFFBF360C),
-                height: 1.4,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: dangerColor,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.warning_amber_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
               ),
-            ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '⚠️ පෙත්ත 100% තහවුරු කළ නොහැක • Pill Not 100% Confirmed',
+                      style: GoogleFonts.notoSansSinhala(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: dangerColor,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'මෙම ඖෂධය/පෙත්ත ඡායාරූපයෙන් පමණක් 100% නිවැරදිව හඳුනාගැනීමට අපහසුයි. සැක සහිත පෙති කිසිවිටෙකත් තහවුරු නොකර ගැනීමෙන් වළකින්න!\n'
+                      'කරුණාකර මෙයට අදාළ වෛද්‍ය බෙහෙත් තුණ්ඩුව (Doctor\'s Prescription) ලබා දෙන්න — අපි බෙහෙත් තුණ්ඩුව කියවා මෙම පෙත්ත නිවැරදිව හඳුනාගෙන සියලු විස්තර ලබා දෙන්නම්.',
+                      style: GoogleFonts.notoSansSinhala(
+                        fontSize: 11.5,
+                        color: AppTheme.getTextPrimary(isDark),
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
+          const SizedBox(height: 12),
+          if (_isVerifyingPrescription)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2.2),
+                    ),
+                    SizedBox(width: 10),
+                    Text(
+                      'බෙහෙත් තුණ්ඩුව කියවා පෙත්ත ගලපමින් පවතී...',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: btnColor,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () =>
+                        _verifyWithPrescription(ImageSource.camera),
+                    icon: const Icon(Icons.photo_camera_rounded, size: 17),
+                    label: Text(
+                      'බෙහෙත් තුණ්ඩුව ගන්න',
+                      style: GoogleFonts.notoSansSinhala(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () =>
+                        _verifyWithPrescription(ImageSource.gallery),
+                    icon: const Icon(Icons.photo_library_rounded, size: 17),
+                    label: Text(
+                      'ගැලරියෙන් දෙන්න',
+                      style: GoogleFonts.notoSansSinhala(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
         ],
       ),
     );

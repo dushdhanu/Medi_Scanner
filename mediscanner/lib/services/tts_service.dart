@@ -12,6 +12,7 @@ class TtsService {
   final FlutterTts _flutterTts = FlutterTts();
   TtsState _state = TtsState.stopped;
   TtsState get state => _state;
+  bool get isSpeaking => _state == TtsState.playing;
 
   VoidCallback? onStateChanged;
 

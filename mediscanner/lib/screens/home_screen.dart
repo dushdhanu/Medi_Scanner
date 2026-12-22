@@ -18,6 +18,7 @@ import 'emergency_directory_screen.dart';
 import 'history_screen.dart';
 import 'interaction_checker_screen.dart';
 import 'pdf_report_screen.dart';
+import 'pill_identifier_screen.dart';
 import 'prescription_result_screen.dart';
 import 'reminders_screen.dart';
 import 'result_screen.dart';
@@ -301,7 +302,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       await Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (context) => ResultScreen(result: result),
+          builder: (context) => ResultScreen(
+            result: result,
+            referenceImageBytes: bytes,
+          ),
         ),
       );
       _loadDashboardData();
@@ -330,9 +334,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       });
 
       final bytes = await file.readAsBytes();
+      final activeProfile = _familyProfiles.firstWhere(
+        (p) => p.id == _activeScanProfileId,
+        orElse: () => _familyProfiles.first,
+      );
       final result = await GeminiService.analyzePrescriptionImage(
         imageBytes: bytes,
         imagePath: file.path,
+        activeProfile: activeProfile,
       );
 
       if (!mounted) return;
@@ -774,6 +783,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                   onGalleryScan: () =>
                                       _pickAndAnalyzeImage(ImageSource.gallery),
                                 ),
+                                const SizedBox(height: 12),
+
+                                // 2.2 Specialist Scanner Quick Launch Row: Loose Pill ID + Prescription Reader
+                                _buildSpecialistScannerRow(isDark),
                                 const SizedBox(height: 18),
 
                                 // 2.5 Interactive Today's Dose Schedule & Adherence Tracker
@@ -875,6 +888,155 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           },
         ),
       ),
+    );
+  }
+
+  Widget _buildSpecialistScannerRow(bool isDark) {
+    final btnColor = AppTheme.getButtonColor(isDark);
+    return Row(
+      children: [
+        Expanded(
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: AppTheme.getBlockGradient(isDark),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppTheme.getBorder(isDark), width: 1.2),
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const PillIdentifierScreen(),
+                    ),
+                  );
+                  _loadDashboardData();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 12),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF1D4ED8), Color(0xFF60A5FA)],
+                          ),
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: const Icon(
+                          Icons.medication_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Loose Pill ID',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.getTextPrimary(isDark),
+                              ),
+                            ),
+                            Text(
+                              'තනි පෙති හඳුනාගැනීම',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.notoSansSinhala(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: btnColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: AppTheme.getBlockGradient(isDark),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppTheme.getBorder(isDark), width: 1.2),
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: _showPrescriptionSourceSheet,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 12),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF1D4ED8), Color(0xFF60A5FA)],
+                          ),
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: const Icon(
+                          Icons.record_voice_over_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Prescription Reader',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.getTextPrimary(isDark),
+                              ),
+                            ),
+                            Text(
+                              'බෙහෙත් තුණ්ඩු කියවීම',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.notoSansSinhala(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: btnColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

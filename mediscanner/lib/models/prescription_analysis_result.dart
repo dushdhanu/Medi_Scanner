@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 /// Represents a single medication line parsed from a doctor's handwritten prescription
+/// with full clinical details in both Sinhala and English.
 class PrescribedMedicineItem {
   final String drugName;
   final String genericName;
@@ -12,7 +13,18 @@ class PrescribedMedicineItem {
   final String mealTimingSi; // "කෑමට පෙර", "කෑමට පසු", "ආහාර සමඟ", "සඳහන්ව නැත"
   final String duration; // e.g. "5 days", "1 month"
   final String durationSi;
+  final List<String> clinicalUsesEn;
+  final List<String> clinicalUsesSi;
+  final List<String> sideEffectsEn;
+  final List<String> sideEffectsSi;
   final String? specialPrecautions;
+  final String? specialPrecautionsSi;
+  final String? foodAdviceEn;
+  final String? foodAdviceSi;
+  final String? pillAppearanceEn;
+  final String? pillAppearanceSi;
+  final String? spcAlternative;
+  final bool isMatchedToScannedPill;
   bool isSelectedForReminder;
 
   PrescribedMedicineItem({
@@ -26,9 +38,33 @@ class PrescribedMedicineItem {
     required this.mealTimingSi,
     required this.duration,
     required this.durationSi,
+    this.clinicalUsesEn = const [],
+    this.clinicalUsesSi = const [],
+    this.sideEffectsEn = const [],
+    this.sideEffectsSi = const [],
     this.specialPrecautions,
+    this.specialPrecautionsSi,
+    this.foodAdviceEn,
+    this.foodAdviceSi,
+    this.pillAppearanceEn,
+    this.pillAppearanceSi,
+    this.spcAlternative,
+    this.isMatchedToScannedPill = false,
     this.isSelectedForReminder = true,
   });
+
+  static List<String> _parseList(dynamic raw) {
+    if (raw is List) {
+      return raw
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    }
+    if (raw is String && raw.trim().isNotEmpty) {
+      return [raw.trim()];
+    }
+    return const [];
+  }
 
   factory PrescribedMedicineItem.fromJson(Map<String, dynamic> json) {
     return PrescribedMedicineItem(
@@ -42,7 +78,18 @@ class PrescribedMedicineItem {
       mealTimingSi: json['mealTimingSi']?.toString() ?? 'කෑමට පසු',
       duration: json['duration']?.toString() ?? 'As directed',
       durationSi: json['durationSi']?.toString() ?? 'උපදෙස් අනුව',
+      clinicalUsesEn: _parseList(json['clinicalUsesEn']),
+      clinicalUsesSi: _parseList(json['clinicalUsesSi']),
+      sideEffectsEn: _parseList(json['sideEffectsEn']),
+      sideEffectsSi: _parseList(json['sideEffectsSi']),
       specialPrecautions: json['specialPrecautions']?.toString(),
+      specialPrecautionsSi: json['specialPrecautionsSi']?.toString(),
+      foodAdviceEn: json['foodAdviceEn']?.toString(),
+      foodAdviceSi: json['foodAdviceSi']?.toString(),
+      pillAppearanceEn: json['pillAppearanceEn']?.toString(),
+      pillAppearanceSi: json['pillAppearanceSi']?.toString(),
+      spcAlternative: json['spcAlternative']?.toString(),
+      isMatchedToScannedPill: json['isMatchedToScannedPill'] == true,
       isSelectedForReminder: true,
     );
   }
@@ -59,7 +106,18 @@ class PrescribedMedicineItem {
       'mealTimingSi': mealTimingSi,
       'duration': duration,
       'durationSi': durationSi,
+      'clinicalUsesEn': clinicalUsesEn,
+      'clinicalUsesSi': clinicalUsesSi,
+      'sideEffectsEn': sideEffectsEn,
+      'sideEffectsSi': sideEffectsSi,
       'specialPrecautions': specialPrecautions,
+      'specialPrecautionsSi': specialPrecautionsSi,
+      'foodAdviceEn': foodAdviceEn,
+      'foodAdviceSi': foodAdviceSi,
+      'pillAppearanceEn': pillAppearanceEn,
+      'pillAppearanceSi': pillAppearanceSi,
+      'spcAlternative': spcAlternative,
+      'isMatchedToScannedPill': isMatchedToScannedPill,
     };
   }
 
@@ -73,6 +131,7 @@ class PrescribedMedicineItem {
       case 'nocte': // once daily at night
         return [const TimeSlot(hour: 21, minute: 0, label: 'Night / රාත්‍රී')];
       case 'bd': // twice daily
+      case 'bid':
         return [
           const TimeSlot(hour: 8, minute: 0, label: 'Morning / උදෑසන'),
           const TimeSlot(hour: 20, minute: 0, label: 'Night / රාත්‍රී'),
@@ -122,6 +181,8 @@ class PrescriptionAnalysisResult {
   final List<PrescribedMedicineItem> medicines;
   final String clinicalNotesEn;
   final String clinicalNotesSi;
+  final String? pillMatchSummaryEn;
+  final String? pillMatchSummarySi;
   final String generalWarning;
 
   const PrescriptionAnalysisResult({
@@ -134,13 +195,18 @@ class PrescriptionAnalysisResult {
     required this.medicines,
     required this.clinicalNotesEn,
     required this.clinicalNotesSi,
+    this.pillMatchSummaryEn,
+    this.pillMatchSummarySi,
     required this.generalWarning,
   });
 
-  factory PrescriptionAnalysisResult.fromJson(Map<String, dynamic> json, {String? imagePath}) {
+  factory PrescriptionAnalysisResult.fromJson(
+    Map<String, dynamic> json, {
+    String? imagePath,
+  }) {
     final now = DateTime.now();
-    final parsedTimestamp = json['timestamp'] != null 
-        ? DateTime.tryParse(json['timestamp'].toString()) ?? now 
+    final parsedTimestamp = json['timestamp'] != null
+        ? DateTime.tryParse(json['timestamp'].toString()) ?? now
         : now;
 
     final medList = <PrescribedMedicineItem>[];
@@ -160,9 +226,13 @@ class PrescriptionAnalysisResult {
       prescriptionDate: json['prescriptionDate']?.toString(),
       patientName: json['patientName']?.toString(),
       medicines: medList,
-      clinicalNotesEn: json['clinicalNotesEn']?.toString() ?? 'Review dosage with your pharmacist.',
-      clinicalNotesSi: json['clinicalNotesSi']?.toString() ?? 'ෆාමසි නිලධාරීවරයා සමඟ මාත්‍රාව නැවත තහවුරු කරගන්න.',
-      generalWarning: json['generalWarning']?.toString() ?? 
+      clinicalNotesEn: json['clinicalNotesEn']?.toString() ??
+          'Review dosage with your pharmacist.',
+      clinicalNotesSi: json['clinicalNotesSi']?.toString() ??
+          'ෆාමසි නිලධාරීවරයා සමඟ මාත්‍රාව නැවත තහවුරු කරගන්න.',
+      pillMatchSummaryEn: json['pillMatchSummaryEn']?.toString(),
+      pillMatchSummarySi: json['pillMatchSummarySi']?.toString(),
+      generalWarning: json['generalWarning']?.toString() ??
           'Handwritten medical prescriptions must always be verified by a licensed registered pharmacist prior to dispensing.',
     );
   }
@@ -178,13 +248,18 @@ class PrescriptionAnalysisResult {
       'medicines': medicines.map((m) => m.toJson()).toList(),
       'clinicalNotesEn': clinicalNotesEn,
       'clinicalNotesSi': clinicalNotesSi,
+      'pillMatchSummaryEn': pillMatchSummaryEn,
+      'pillMatchSummarySi': pillMatchSummarySi,
       'generalWarning': generalWarning,
     };
   }
 
   String toJsonString() => jsonEncode(toJson());
 
-  factory PrescriptionAnalysisResult.fromJsonString(String source, {String? imagePath}) {
+  factory PrescriptionAnalysisResult.fromJsonString(
+    String source, {
+    String? imagePath,
+  }) {
     return PrescriptionAnalysisResult.fromJson(
       jsonDecode(source) as Map<String, dynamic>,
       imagePath: imagePath,
