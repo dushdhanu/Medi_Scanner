@@ -9,6 +9,7 @@ import '../models/medicine_analysis_result.dart';
 import '../models/prescription_analysis_result.dart';
 import '../services/allergy_guard_service.dart';
 import '../services/database_service.dart';
+import '../services/language_service.dart';
 import '../services/notification_service.dart';
 import '../services/tts_service.dart';
 import '../theme/app_theme.dart';
@@ -31,11 +32,12 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
   late List<PrescribedMedicineItem> _medicines;
   FamilyProfile _activeProfile = FamilyProfile.defaultProfiles.first;
   bool _isScheduling = false;
-  bool _isSinhala = true;
+  late bool _isSinhala;
 
   @override
   void initState() {
     super.initState();
+    _isSinhala = LanguageService.isSinhala;
     _medicines = List.from(widget.result.medicines);
     _ttsService.init();
     _ttsService.onStateChanged = () {
@@ -434,31 +436,22 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
     return Scaffold(
       backgroundColor: AppTheme.getBackground(isDark),
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Doctor Prescription Reader',
-              style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.w800,
-                fontSize: 16,
-              ),
-            ),
-            Text(
-              'වෛද්‍ය බෙහෙත් තුණ්ඩු කියවනය',
-              style: GoogleFonts.notoSansSinhala(
-                fontSize: 11,
-                color: primary,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+        title: Text(
+          _isSinhala ? 'වෛද්‍ය බෙහෙත් තුණ්ඩු කියවනය' : 'Doctor Prescription Reader',
+          style: (_isSinhala
+                  ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w800)
+                  : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800))
+              .copyWith(fontSize: 16.5),
         ),
         actions: [
           TextButton.icon(
             onPressed: () {
               _ttsService.stop();
-              setState(() => _isSinhala = !_isSinhala);
+              final next = !_isSinhala;
+              LanguageService.setLanguage(
+                next ? AppLanguage.sinhala : AppLanguage.english,
+              );
+              setState(() => _isSinhala = next);
             },
             icon: Icon(
               _isSinhala ? Icons.translate_rounded : Icons.language_rounded,

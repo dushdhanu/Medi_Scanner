@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/auth_service.dart';
+import '../services/language_service.dart';
 import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/language_toggle_pill.dart';
 import 'home_screen.dart';
 
-/// Bilingual Login & Register Screen matching Medi Scan's Light Blue-White-Purple
-/// block palette and unified Royal Blue + White buttons.
+/// Login & Register Screen cleanly supporting English Medium & Sinhala Medium.
 class AuthScreen extends StatefulWidget {
   final bool startInRegisterMode;
 
@@ -69,6 +70,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
+    final isSi = LanguageService.isSinhala;
     setState(() {
       _errorMessage = null;
       _isSubmitting = true;
@@ -79,8 +81,9 @@ class _AuthScreenState extends State<AuthScreen> {
       if (_passwordController.text != _confirmController.text) {
         setState(() {
           _isSubmitting = false;
-          _errorMessage =
-              'Passwords do not match • මුරපද දෙක නොගැලපේ.';
+          _errorMessage = isSi
+              ? 'මුරපද දෙක නොගැලපේ.'
+              : 'Passwords do not match.';
         });
         return;
       }
@@ -104,7 +107,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
     if (!result.success) {
       setState(() {
-        _errorMessage = '${result.messageEn}\n${result.messageSi}';
+        _errorMessage = isSi ? result.messageSi : result.messageEn;
       });
       return;
     }
@@ -115,12 +118,11 @@ class _AuthScreenState extends State<AuthScreen> {
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         content: Text(
-          '${result.messageEn} • ${result.messageSi}',
-          style: GoogleFonts.notoSansSinhala(
-            color: Colors.white,
-            fontWeight: FontWeight.w600,
-            fontSize: 12.5,
-          ),
+          isSi ? result.messageSi : result.messageEn,
+          style: (isSi
+                  ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w600)
+                  : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600))
+              .copyWith(color: Colors.white, fontSize: 12.5),
         ),
       ),
     );
@@ -149,6 +151,7 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isSi = LanguageService.isSinhala;
     final primary = AppTheme.getPrimary(isDark);
     final btnColor = AppTheme.getButtonColor(isDark);
 
@@ -182,56 +185,58 @@ class _AuthScreenState extends State<AuthScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Top bar with Brand + 1-Tap Light/Dark Switch
+                    // Top bar with Brand + EN/සිං Switch + Light/Dark Switch
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(9),
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [Color(0xFF1D4ED8), Color(0xFF60A5FA)],
-                                ),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.75),
-                                  width: 1.3,
-                                ),
-                              ),
-                              child: const Icon(
-                                Icons.document_scanner_rounded,
-                                color: Colors.white,
-                                size: 20,
-                              ),
+                        Container(
+                          padding: const EdgeInsets.all(9),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF1D4ED8), Color(0xFF60A5FA)],
                             ),
-                            const SizedBox(width: 10),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Medi Scan',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 19,
-                                    fontWeight: FontWeight.w900,
-                                    color: AppTheme.getTextPrimary(isDark),
-                                  ),
-                                ),
-                                Text(
-                                  'ඖෂධ හඳුනාගැනීමේ සහායක',
-                                  style: GoogleFonts.notoSansSinhala(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w600,
-                                    color: primary,
-                                  ),
-                                ),
-                              ],
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.75),
+                              width: 1.3,
                             ),
-                          ],
+                          ),
+                          child: const Icon(
+                            Icons.document_scanner_rounded,
+                            color: Colors.white,
+                            size: 20,
+                          ),
                         ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Medi Scan',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w900,
+                                  color: AppTheme.getTextPrimary(isDark),
+                                ),
+                              ),
+                              Text(
+                                isSi
+                                    ? 'ඖෂධ හඳුනාගැනීමේ සහායක'
+                                    : 'Smart Medicine Assistant',
+                                style: (isSi
+                                        ? GoogleFonts.notoSansSinhala(
+                                            fontWeight: FontWeight.w600)
+                                        : GoogleFonts.plusJakartaSans(
+                                            fontWeight: FontWeight.w600))
+                                    .copyWith(fontSize: 10.5, color: primary),
+                              ),
+                            ],
+                          ),
+                        ),
+                        LanguageTogglePill(isDark: isDark, compact: true),
+                        const SizedBox(width: 6),
                         IconButton(
-                          tooltip: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+                          tooltip: isDark ? 'Light Mode' : 'Dark Mode',
                           style: IconButton.styleFrom(
                             backgroundColor: isDark
                                 ? Colors.white.withValues(alpha: 0.1)
@@ -242,6 +247,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 ? Icons.light_mode_rounded
                                 : Icons.dark_mode_rounded,
                             color: primary,
+                            size: 20,
                           ),
                           onPressed: () {
                             ThemeService.setThemeMode(
@@ -254,7 +260,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
                     const SizedBox(height: 20),
 
-                    // Main Auth Card (Light Blue + White + Purple gradient)
+                    // Main Auth Card
                     Container(
                       padding: const EdgeInsets.all(22),
                       decoration: BoxDecoration(
@@ -280,24 +286,35 @@ class _AuthScreenState extends State<AuthScreen> {
                         children: [
                           Text(
                             _isRegisterMode
-                                ? 'Create Your Account'
-                                : 'Welcome Back',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
+                                ? (isSi
+                                    ? 'නව ගිණුමක් සාදන්න'
+                                    : 'Create Your Account')
+                                : (isSi ? 'සාදරයෙන් පිළිගනිමු' : 'Welcome Back'),
+                            style: (isSi
+                                    ? GoogleFonts.notoSansSinhala(
+                                        fontWeight: FontWeight.w800)
+                                    : GoogleFonts.plusJakartaSans(
+                                        fontWeight: FontWeight.w800))
+                                .copyWith(
+                              fontSize: 21,
                               color: AppTheme.getTextPrimary(isDark),
                             ),
                           ),
-                          const SizedBox(height: 3),
+                          const SizedBox(height: 4),
                           Text(
                             _isRegisterMode
-                                ? 'නව ගිණුමක් සාදා Medi Scan සමඟ එක්වන්න'
-                                : 'ඔබේ Medi Scan ගිණුමට පිවිසෙන්න',
-                            style: GoogleFonts.notoSansSinhala(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: primary,
-                            ),
+                                ? (isSi
+                                    ? 'Medi Scan සමඟ එක්වී ඔබේ ඖෂධ ආරක්ෂිතව කළමනාකරණය කරන්න'
+                                    : 'Join Medi Scan to track your medicines & family health')
+                                : (isSi
+                                    ? 'ඔබේ Medi Scan ගිණුමට පිවිසෙන්න'
+                                    : 'Sign in to access your Medi Scan dashboard'),
+                            style: (isSi
+                                    ? GoogleFonts.notoSansSinhala(
+                                        fontWeight: FontWeight.w500)
+                                    : GoogleFonts.plusJakartaSans(
+                                        fontWeight: FontWeight.w500))
+                                .copyWith(fontSize: 12, color: primary),
                           ),
                           const SizedBox(height: 18),
 
@@ -315,8 +332,8 @@ class _AuthScreenState extends State<AuthScreen> {
                               children: [
                                 Expanded(
                                   child: _modeTabButton(
-                                    labelEn: 'Sign In',
-                                    labelSi: 'පිවිසෙන්න',
+                                    label: isSi ? 'පිවිසෙන්න' : 'Sign In',
+                                    isSi: isSi,
                                     selected: !_isRegisterMode,
                                     btnColor: btnColor,
                                     isDark: isDark,
@@ -326,8 +343,8 @@ class _AuthScreenState extends State<AuthScreen> {
                                 const SizedBox(width: 4),
                                 Expanded(
                                   child: _modeTabButton(
-                                    labelEn: 'Register',
-                                    labelSi: 'ලියාපදිංචි වන්න',
+                                    label: isSi ? 'ලියාපදිංචි වන්න' : 'Register',
+                                    isSi: isSi,
                                     selected: _isRegisterMode,
                                     btnColor: btnColor,
                                     isDark: isDark,
@@ -361,9 +378,13 @@ class _AuthScreenState extends State<AuthScreen> {
                                   Expanded(
                                     child: Text(
                                       _errorMessage!,
-                                      style: GoogleFonts.notoSansSinhala(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w600,
+                                      style: (isSi
+                                              ? GoogleFonts.notoSansSinhala(
+                                                  fontWeight: FontWeight.w600)
+                                              : GoogleFonts.plusJakartaSans(
+                                                  fontWeight: FontWeight.w600))
+                                          .copyWith(
+                                        fontSize: 12,
                                         color: const Color(0xFFDC2626),
                                       ),
                                     ),
@@ -373,11 +394,10 @@ class _AuthScreenState extends State<AuthScreen> {
                             ),
                           ],
 
-                          // Register-only Full Name
                           if (_isRegisterMode) ...[
                             _buildField(
                               controller: _nameController,
-                              label: 'Full Name (සම්පූර්ණ නම)',
+                              label: isSi ? 'සම්පූර්ණ නම' : 'Full Name',
                               icon: Icons.person_outline_rounded,
                               isDark: isDark,
                               textCapitalization: TextCapitalization.words,
@@ -385,31 +405,37 @@ class _AuthScreenState extends State<AuthScreen> {
                             const SizedBox(height: 12),
                           ],
 
-                          // Email
                           _buildField(
                             controller: _emailController,
-                            label: 'Email Address (විද්‍යුත් තැපෑල)',
+                            label: isSi ? 'විද්‍යුත් තැපැල් ලිපිනය' : 'Email Address',
                             icon: Icons.email_outlined,
                             isDark: isDark,
                             keyboardType: TextInputType.emailAddress,
                           ),
                           const SizedBox(height: 12),
 
-                          // Register-only Phone & Blood Group
                           if (_isRegisterMode) ...[
                             _buildField(
                               controller: _phoneController,
-                              label: 'Phone Number • Optional (දුරකථන අංකය)',
+                              label: isSi
+                                  ? 'දුරකථන අංකය (විකල්ප)'
+                                  : 'Phone Number (Optional)',
                               icon: Icons.phone_outlined,
                               isDark: isDark,
                               keyboardType: TextInputType.phone,
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              'Blood Group • Optional (රුධිර වර්ගය)',
-                              style: GoogleFonts.notoSansSinhala(
+                              isSi
+                                  ? 'රුධිර වර්ගය (විකල්ප)'
+                                  : 'Blood Group (Optional)',
+                              style: (isSi
+                                      ? GoogleFonts.notoSansSinhala(
+                                          fontWeight: FontWeight.w700)
+                                      : GoogleFonts.plusJakartaSans(
+                                          fontWeight: FontWeight.w700))
+                                  .copyWith(
                                 fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
                                 color: AppTheme.getTextSecondary(isDark),
                               ),
                             ),
@@ -439,10 +465,9 @@ class _AuthScreenState extends State<AuthScreen> {
                             const SizedBox(height: 12),
                           ],
 
-                          // Password
                           _buildField(
                             controller: _passwordController,
-                            label: 'Password (මුරපදය)',
+                            label: isSi ? 'මුරපදය' : 'Password',
                             icon: Icons.lock_outline_rounded,
                             isDark: isDark,
                             obscureText: _obscurePassword,
@@ -459,12 +484,13 @@ class _AuthScreenState extends State<AuthScreen> {
                             ),
                           ),
 
-                          // Register-only Confirm Password
                           if (_isRegisterMode) ...[
                             const SizedBox(height: 12),
                             _buildField(
                               controller: _confirmController,
-                              label: 'Confirm Password (මුරපදය තහවුරු කරන්න)',
+                              label: isSi
+                                  ? 'මුරපදය තහවුරු කරන්න'
+                                  : 'Confirm Password',
                               icon: Icons.lock_reset_rounded,
                               isDark: isDark,
                               obscureText: _obscureConfirm,
@@ -484,7 +510,6 @@ class _AuthScreenState extends State<AuthScreen> {
 
                           const SizedBox(height: 20),
 
-                          // Unified Blue + White Submit Button
                           ElevatedButton(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: btnColor,
@@ -506,12 +531,16 @@ class _AuthScreenState extends State<AuthScreen> {
                                   )
                                 : Text(
                                     _isRegisterMode
-                                        ? 'Create Account • ගිණුම සාදන්න'
-                                        : 'Sign In • පිවිසෙන්න',
-                                    style: GoogleFonts.notoSansSinhala(
-                                      fontSize: 14.5,
-                                      fontWeight: FontWeight.w800,
-                                    ),
+                                        ? (isSi
+                                            ? 'ගිණුම සාදන්න'
+                                            : 'Create Account')
+                                        : (isSi ? 'පිවිසෙන්න' : 'Sign In'),
+                                    style: (isSi
+                                            ? GoogleFonts.notoSansSinhala(
+                                                fontWeight: FontWeight.w800)
+                                            : GoogleFonts.plusJakartaSans(
+                                                fontWeight: FontWeight.w800))
+                                        .copyWith(fontSize: 14.5),
                                   ),
                           ),
 
@@ -521,14 +550,19 @@ class _AuthScreenState extends State<AuthScreen> {
                             onPressed: () => _switchMode(!_isRegisterMode),
                             child: Text(
                               _isRegisterMode
-                                  ? 'Already have an account? Sign In (පිවිසෙන්න)'
-                                  : 'New to Medi Scan? Create Account (ලියාපදිංචි වන්න)',
+                                  ? (isSi
+                                      ? 'දැනටමත් ගිණුමක් තිබේද? පිවිසෙන්න'
+                                      : 'Already have an account? Sign In')
+                                  : (isSi
+                                      ? 'ගිණුමක් නැද්ද? නව ගිණුමක් සාදන්න'
+                                      : 'New to Medi Scan? Create Account'),
                               textAlign: TextAlign.center,
-                              style: GoogleFonts.notoSansSinhala(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: primary,
-                              ),
+                              style: (isSi
+                                      ? GoogleFonts.notoSansSinhala(
+                                          fontWeight: FontWeight.w700)
+                                      : GoogleFonts.plusJakartaSans(
+                                          fontWeight: FontWeight.w700))
+                                  .copyWith(fontSize: 12.5, color: primary),
                             ),
                           ),
                         ],
@@ -537,9 +571,14 @@ class _AuthScreenState extends State<AuthScreen> {
 
                     const SizedBox(height: 16),
                     Text(
-                      '🔒 Your account & health records stay safely stored on your device.',
+                      isSi
+                          ? '🔒 ඔබේ ගිණුම සහ සෞඛ්‍ය දත්ත ඔබගේ දුරකථනයේ ආරක්ෂිතව සුරැකේ.'
+                          : '🔒 Your account & health records stay safely stored on your device.',
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.plusJakartaSans(
+                      style: (isSi
+                              ? GoogleFonts.notoSansSinhala()
+                              : GoogleFonts.plusJakartaSans())
+                          .copyWith(
                         fontSize: 11,
                         color: AppTheme.getTextSecondary(isDark),
                       ),
@@ -555,8 +594,8 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Widget _modeTabButton({
-    required String labelEn,
-    required String labelSi,
+    required String label,
+    required bool isSi,
     required bool selected,
     required Color btnColor,
     required bool isDark,
@@ -566,32 +605,21 @@ class _AuthScreenState extends State<AuthScreen> {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected ? btnColor : Colors.transparent,
           borderRadius: BorderRadius.circular(11),
         ),
-        child: Column(
-          children: [
-            Text(
-              labelEn,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: selected ? Colors.white : AppTheme.getTextPrimary(isDark),
-              ),
-            ),
-            Text(
-              labelSi,
-              style: GoogleFonts.notoSansSinhala(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: selected
-                    ? Colors.white.withValues(alpha: 0.9)
-                    : AppTheme.getTextSecondary(isDark),
-              ),
-            ),
-          ],
+        child: Text(
+          label,
+          style: (isSi
+                  ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w800)
+                  : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800))
+              .copyWith(
+            fontSize: 13.5,
+            color: selected ? Colors.white : AppTheme.getTextPrimary(isDark),
+          ),
         ),
       ),
     );

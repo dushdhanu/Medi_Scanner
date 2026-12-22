@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../models/family_profile.dart';
 import '../services/database_service.dart';
 import '../services/gemini_service.dart';
+import '../services/language_service.dart';
 import '../theme/app_theme.dart';
 import 'prescription_result_screen.dart';
 import 'result_screen.dart';
@@ -238,25 +239,14 @@ class _PillIdentifierScreenState extends State<PillIdentifierScreen> {
     return Scaffold(
       backgroundColor: AppTheme.getBackground(isDark),
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Loose Pill Identifier',
-              style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.w800,
-                fontSize: 16.5,
-              ),
-            ),
-            Text(
-              'තනි බෙහෙත් පෙති හඳුනාගැනීම',
-              style: GoogleFonts.notoSansSinhala(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: primary,
-              ),
-            ),
-          ],
+        title: Text(
+          LanguageService.isSinhala
+              ? 'තනි බෙහෙත් පෙති හඳුනාගැනීම'
+              : 'Loose Pill Identifier',
+          style: (LanguageService.isSinhala
+                  ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w800)
+                  : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800))
+              .copyWith(fontSize: 16.5),
         ),
       ),
       body: Stack(
@@ -297,17 +287,28 @@ class _PillIdentifierScreenState extends State<PillIdentifierScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'පෙත්තේ අකුරු / අංක පැහැදිලිව පෙනෙන සේ ඡායාරූප ගන්න',
-                              style: GoogleFonts.notoSansSinhala(
+                              LanguageService.isSinhala
+                                  ? 'පෙත්තේ අකුරු / අංක පැහැදිලිව පෙනෙන සේ ඡායාරූප ගන්න'
+                                  : 'Capture a clear close-up showing any pill markings',
+                              style: (LanguageService.isSinhala
+                                      ? GoogleFonts.notoSansSinhala(
+                                          fontWeight: FontWeight.w800)
+                                      : GoogleFonts.plusJakartaSans(
+                                          fontWeight: FontWeight.w800))
+                                  .copyWith(
                                 fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
                                 color: AppTheme.getTextPrimary(isDark),
                               ),
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              'If a loose pill has no printed markings and cannot be 100% confirmed, MedScan AI will show a safety warning and let you verify it using your Doctor\'s Prescription (වෛද්‍ය බෙහෙත් තුණ්ඩුව).',
-                              style: GoogleFonts.plusJakartaSans(
+                              LanguageService.isSinhala
+                                  ? 'පෙත්තේ අකුරු නැති නම් හෝ 100% තහවුරු කළ නොහැකි නම්, අනතුරු ඇඟවීමක් පෙන්වා වෛද්‍ය බෙහෙත් තුණ්ඩුවෙන් තහවුරු කිරීමට අවස්ථාව ලබා දේ.'
+                                  : 'If a loose pill has no printed markings and cannot be 100% confirmed, MedScan AI will show a safety warning and let you verify it with your Doctor\'s Prescription.',
+                              style: (LanguageService.isSinhala
+                                      ? GoogleFonts.notoSansSinhala()
+                                      : GoogleFonts.plusJakartaSans())
+                                  .copyWith(
                                 fontSize: 11.5,
                                 height: 1.35,
                                 color: AppTheme.getTextSecondary(isDark),
@@ -522,11 +523,15 @@ class _PillIdentifierScreenState extends State<PillIdentifierScreen> {
                     onPressed: _isAnalyzing ? null : _identifyPill,
                     icon: const Icon(Icons.auto_awesome_rounded),
                     label: Text(
-                      'Identify This Pill • මේ පෙත්ත හඳුනාගන්න',
-                      style: GoogleFonts.notoSansSinhala(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      LanguageService.isSinhala
+                          ? 'මේ පෙත්ත හඳුනාගන්න'
+                          : 'Identify This Pill',
+                      style: (LanguageService.isSinhala
+                              ? GoogleFonts.notoSansSinhala(
+                                  fontWeight: FontWeight.w800)
+                              : GoogleFonts.plusJakartaSans(
+                                  fontWeight: FontWeight.w800))
+                          .copyWith(fontSize: 14),
                     ),
                   ),
                 ),

@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/family_profile.dart';
 import '../models/illness_remedy_result.dart';
 import '../services/gemini_service.dart';
+import '../services/language_service.dart';
 import '../services/tts_service.dart';
 import '../theme/app_theme.dart';
 import 'emergency_directory_screen.dart';
@@ -24,7 +25,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
   final TextEditingController _searchController = TextEditingController();
   final TtsService _ttsService = TtsService();
 
-  bool _isSinhala = true;
+  late bool _isSinhala;
   bool _isLoading = false;
   IllnessRemedyResult? _currentResult;
   List<IllnessRemedyResult> _recentResults = [];
@@ -52,6 +53,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
   @override
   void initState() {
     super.initState();
+    _isSinhala = LanguageService.isSinhala;
     _ttsService.init();
     _ttsService.onStateChanged = () {
       if (mounted) setState(() {});
@@ -245,31 +247,24 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
     return Scaffold(
       backgroundColor: AppTheme.getBackground(isDark),
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Illness & Sinhala Remedies',
-              style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.w800,
-                fontSize: 16,
-              ),
-            ),
-            Text(
-              'රෝග විස්තර සහ සිංහල වෙදකම්',
-              style: GoogleFonts.notoSansSinhala(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: primary,
-              ),
-            ),
-          ],
+        title: Text(
+          _isSinhala
+              ? 'රෝග විස්තර සහ සිංහල වෙදකම්'
+              : 'Illness & Sinhala Remedies',
+          style: (_isSinhala
+                  ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w800)
+                  : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800))
+              .copyWith(fontSize: 16.5),
         ),
         actions: [
           TextButton.icon(
             onPressed: () {
               _ttsService.stop();
-              setState(() => _isSinhala = !_isSinhala);
+              final next = !_isSinhala;
+              LanguageService.setLanguage(
+                next ? AppLanguage.sinhala : AppLanguage.english,
+              );
+              setState(() => _isSinhala = next);
             },
             icon: Icon(
               _isSinhala ? Icons.translate_rounded : Icons.language_rounded,

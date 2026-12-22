@@ -4,14 +4,16 @@ import '../models/family_profile.dart';
 import '../models/user_account.dart';
 import '../services/auth_service.dart';
 import '../services/database_service.dart';
+import '../services/language_service.dart';
 import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/family_health_profile_sheet.dart';
+import '../widgets/language_toggle_pill.dart';
 import 'auth_screen.dart';
 import 'history_screen.dart';
 import 'reminders_screen.dart';
 
-/// User Account Profile & Settings Screen
+/// User Account Profile & Settings Screen (English & Sinhala cleanly separated)
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
 
@@ -59,6 +61,7 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> _showEditProfileDialog(UserAccount user) async {
+    final isSi = LanguageService.isSinhala;
     final nameCtrl = TextEditingController(text: user.fullName);
     final phoneCtrl = TextEditingController(text: user.phone);
     final ageCtrl = TextEditingController(text: user.age);
@@ -76,11 +79,11 @@ class _AccountScreenState extends State<AccountScreen> {
                 borderRadius: BorderRadius.circular(22),
               ),
               title: Text(
-                'Edit Account • ගිණුම සංස්කරණය',
-                style: GoogleFonts.notoSansSinhala(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
+                isSi ? 'ගිණුම සංස්කරණය කරන්න' : 'Edit Profile',
+                style: (isSi
+                        ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w800)
+                        : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800))
+                    .copyWith(fontSize: 16),
               ),
               content: SingleChildScrollView(
                 child: Column(
@@ -90,7 +93,7 @@ class _AccountScreenState extends State<AccountScreen> {
                     TextField(
                       controller: nameCtrl,
                       decoration: InputDecoration(
-                        labelText: 'Full Name (සම්පූර්ණ නම)',
+                        labelText: isSi ? 'සම්පූර්ණ නම' : 'Full Name',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -101,7 +104,7 @@ class _AccountScreenState extends State<AccountScreen> {
                       controller: phoneCtrl,
                       keyboardType: TextInputType.phone,
                       decoration: InputDecoration(
-                        labelText: 'Phone Number (දුරකථන අංකය)',
+                        labelText: isSi ? 'දුරකථන අංකය' : 'Phone Number',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -112,7 +115,7 @@ class _AccountScreenState extends State<AccountScreen> {
                       controller: ageCtrl,
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
-                        labelText: 'Age (වයස)',
+                        labelText: isSi ? 'වයස' : 'Age',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -120,11 +123,13 @@ class _AccountScreenState extends State<AccountScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Blood Group (රුධිර වර්ගය)',
-                      style: GoogleFonts.notoSansSinhala(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      isSi ? 'රුධිර වර්ගය' : 'Blood Group',
+                      style: (isSi
+                              ? GoogleFonts.notoSansSinhala(
+                                  fontWeight: FontWeight.w700)
+                              : GoogleFonts.plusJakartaSans(
+                                  fontWeight: FontWeight.w700))
+                          .copyWith(fontSize: 12),
                     ),
                     const SizedBox(height: 6),
                     Wrap(
@@ -154,7 +159,7 @@ class _AccountScreenState extends State<AccountScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('Cancel'),
+                  child: Text(isSi ? 'අවලංගුයි' : 'Cancel'),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
@@ -168,11 +173,9 @@ class _AccountScreenState extends State<AccountScreen> {
                       bloodGroup: bloodGroup,
                       age: ageCtrl.text,
                     );
-                    if (ctx.mounted) {
-                      Navigator.pop(ctx, res.success);
-                    }
+                    if (ctx.mounted) Navigator.pop(ctx, res.success);
                   },
-                  child: const Text('Save'),
+                  child: Text(isSi ? 'සුරකින්න' : 'Save'),
                 ),
               ],
             );
@@ -190,13 +193,16 @@ class _AccountScreenState extends State<AccountScreen> {
         SnackBar(
           backgroundColor: btnColor,
           behavior: SnackBarBehavior.floating,
-          content: const Text('Account details updated! • ගිණුම යාවත්කාලීනයි!'),
+          content: Text(
+            isSi ? 'ගිණුම් විස්තර යාවත්කාලීන කරන ලදී!' : 'Account details updated!',
+          ),
         ),
       );
     }
   }
 
   Future<void> _showChangePasswordDialog() async {
+    final isSi = LanguageService.isSinhala;
     final currentCtrl = TextEditingController();
     final newCtrl = TextEditingController();
     final confirmCtrl = TextEditingController();
@@ -214,11 +220,11 @@ class _AccountScreenState extends State<AccountScreen> {
                 borderRadius: BorderRadius.circular(22),
               ),
               title: Text(
-                'Change Password • මුරපදය වෙනස් කරන්න',
-                style: GoogleFonts.notoSansSinhala(
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.w800,
-                ),
+                isSi ? 'මුරපදය වෙනස් කරන්න' : 'Change Password',
+                style: (isSi
+                        ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w800)
+                        : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800))
+                    .copyWith(fontSize: 16),
               ),
               content: SingleChildScrollView(
                 child: Column(
@@ -239,7 +245,8 @@ class _AccountScreenState extends State<AccountScreen> {
                       controller: currentCtrl,
                       obscureText: true,
                       decoration: InputDecoration(
-                        labelText: 'Current Password',
+                        labelText:
+                            isSi ? 'වත්මන් මුරපදය' : 'Current Password',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -250,7 +257,9 @@ class _AccountScreenState extends State<AccountScreen> {
                       controller: newCtrl,
                       obscureText: true,
                       decoration: InputDecoration(
-                        labelText: 'New Password (min 6 chars)',
+                        labelText: isSi
+                            ? 'නව මුරපදය (අකුරු 6+)'
+                            : 'New Password (min 6 chars)',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -261,7 +270,9 @@ class _AccountScreenState extends State<AccountScreen> {
                       controller: confirmCtrl,
                       obscureText: true,
                       decoration: InputDecoration(
-                        labelText: 'Confirm New Password',
+                        labelText: isSi
+                            ? 'නව මුරපදය තහවුරු කරන්න'
+                            : 'Confirm New Password',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -273,7 +284,7 @@ class _AccountScreenState extends State<AccountScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Cancel'),
+                  child: Text(isSi ? 'අවලංගුයි' : 'Cancel'),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
@@ -283,7 +294,9 @@ class _AccountScreenState extends State<AccountScreen> {
                   onPressed: () async {
                     if (newCtrl.text != confirmCtrl.text) {
                       setDialogState(
-                        () => err = 'New passwords do not match.',
+                        () => err = isSi
+                            ? 'නව මුරපද දෙක නොගැලපේ.'
+                            : 'New passwords do not match.',
                       );
                       return;
                     }
@@ -292,7 +305,9 @@ class _AccountScreenState extends State<AccountScreen> {
                       newPassword: newCtrl.text,
                     );
                     if (!res.success) {
-                      setDialogState(() => err = res.messageEn);
+                      setDialogState(
+                        () => err = isSi ? res.messageSi : res.messageEn,
+                      );
                       return;
                     }
                     if (ctx.mounted) Navigator.pop(ctx);
@@ -301,12 +316,12 @@ class _AccountScreenState extends State<AccountScreen> {
                         SnackBar(
                           backgroundColor: btnColor,
                           behavior: SnackBarBehavior.floating,
-                          content: Text('${res.messageEn} • ${res.messageSi}'),
+                          content: Text(isSi ? res.messageSi : res.messageEn),
                         ),
                       );
                     }
                   },
-                  child: const Text('Update'),
+                  child: Text(isSi ? 'යාවත්කාලීන කරන්න' : 'Update'),
                 ),
               ],
             );
@@ -321,25 +336,31 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> _confirmLogout() async {
+    final isSi = LanguageService.isSinhala;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
-          'Sign Out? • ගිණුමෙන් ඉවත් වන්නද?',
-          style: GoogleFonts.notoSansSinhala(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-          ),
+          isSi ? 'ගිණුමෙන් ඉවත් වන්නද?' : 'Sign Out?',
+          style: (isSi
+                  ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w800)
+                  : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800))
+              .copyWith(fontSize: 16),
         ),
         content: Text(
-          'Your saved medicines, reminders, and family profiles remain safe on this device.',
-          style: GoogleFonts.plusJakartaSans(fontSize: 13),
+          isSi
+              ? 'ඔබ සුරකින ලද ඖෂධ, මතක් කිරීම් සහ පවුලේ පැතිකඩ මෙම දුරකථනයේ ආරක්ෂිතව පවතී.'
+              : 'Your saved medicines, reminders, and family profiles remain safe on this device.',
+          style: (isSi
+                  ? GoogleFonts.notoSansSinhala()
+                  : GoogleFonts.plusJakartaSans())
+              .copyWith(fontSize: 13),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(isSi ? 'අවලංගුයි' : 'Cancel'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -347,7 +368,7 @@ class _AccountScreenState extends State<AccountScreen> {
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Sign Out'),
+            child: Text(isSi ? 'ඉවත් වන්න' : 'Sign Out'),
           ),
         ],
       ),
@@ -384,31 +405,19 @@ class _AccountScreenState extends State<AccountScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isSi = LanguageService.isSinhala;
     final primary = AppTheme.getPrimary(isDark);
     final btnColor = AppTheme.getButtonColor(isDark);
 
     return Scaffold(
       backgroundColor: AppTheme.getBackground(isDark),
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'My Account',
-              style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.w800,
-                fontSize: 16.5,
-              ),
-            ),
-            Text(
-              'මගේ Medi Scan ගිණුම',
-              style: GoogleFonts.notoSansSinhala(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: primary,
-              ),
-            ),
-          ],
+        title: Text(
+          isSi ? 'මගේ ගිණුම' : 'My Account',
+          style: (isSi
+                  ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w800)
+                  : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800))
+              .copyWith(fontSize: 17),
         ),
       ),
       body: ValueListenableBuilder<UserAccount?>(
@@ -424,8 +433,8 @@ class _AccountScreenState extends State<AccountScreen> {
                     Icon(Icons.person_off_rounded, size: 52, color: primary),
                     const SizedBox(height: 12),
                     Text(
-                      'Not signed in yet',
-                      style: GoogleFonts.plusJakartaSans(
+                      isSi ? 'තවම පිවිසී නැත' : 'Not signed in yet',
+                      style: GoogleFonts.notoSansSinhala(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
                       ),
@@ -442,7 +451,7 @@ class _AccountScreenState extends State<AccountScreen> {
                           (route) => false,
                         );
                       },
-                      child: const Text('Sign In / Register'),
+                      child: Text(isSi ? 'පිවිසෙන්න / ලියාපදිංචි වන්න' : 'Sign In / Register'),
                     ),
                   ],
                 ),
@@ -455,7 +464,7 @@ class _AccountScreenState extends State<AccountScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Profile Hero Card (Light Blue + White + Purple gradient)
+                // Profile Hero Card
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
@@ -537,7 +546,9 @@ class _AccountScreenState extends State<AccountScreen> {
                                       ),
                                     if (user.age.isNotEmpty)
                                       _pillBadge(
-                                        '🎂 ${user.age} yrs',
+                                        isSi
+                                            ? '🎂 වයස ${user.age}'
+                                            : '🎂 ${user.age} yrs',
                                         const Color(0xFF7C3AED),
                                         isDark,
                                       ),
@@ -553,8 +564,13 @@ class _AccountScreenState extends State<AccountScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              'Member since ${_formatDate(user.createdAt)}',
-                              style: GoogleFonts.plusJakartaSans(
+                              isSi
+                                  ? 'සාමාජිකත්වය: ${_formatDate(user.createdAt)}'
+                                  : 'Member since ${_formatDate(user.createdAt)}',
+                              style: (isSi
+                                      ? GoogleFonts.notoSansSinhala()
+                                      : GoogleFonts.plusJakartaSans())
+                                  .copyWith(
                                 fontSize: 11,
                                 color: AppTheme.getTextSecondary(isDark),
                               ),
@@ -572,9 +588,9 @@ class _AccountScreenState extends State<AccountScreen> {
                             ),
                             onPressed: () => _showEditProfileDialog(user),
                             icon: const Icon(Icons.edit_rounded, size: 16),
-                            label: const Text(
-                              'Edit Profile',
-                              style: TextStyle(
+                            label: Text(
+                              isSi ? 'සංස්කරණය' : 'Edit Profile',
+                              style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -595,9 +611,10 @@ class _AccountScreenState extends State<AccountScreen> {
                       child: _metricBox(
                         icon: Icons.inventory_2_rounded,
                         value: '$_savedMedsCount',
-                        label: 'Saved Meds',
+                        label: isSi ? 'සුරැකි ඖෂධ' : 'Saved Meds',
                         color: primary,
                         isDark: isDark,
+                        isSi: isSi,
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -605,9 +622,10 @@ class _AccountScreenState extends State<AccountScreen> {
                       child: _metricBox(
                         icon: Icons.alarm_on_rounded,
                         value: '$_activeRemindersCount',
-                        label: 'Reminders',
+                        label: isSi ? 'මතක් කිරීම්' : 'Reminders',
                         color: const Color(0xFF0284C7),
                         isDark: isDark,
+                        isSi: isSi,
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -615,9 +633,10 @@ class _AccountScreenState extends State<AccountScreen> {
                       child: _metricBox(
                         icon: Icons.health_and_safety_rounded,
                         value: '$_allergyRulesCount',
-                        label: 'Guard Rules',
+                        label: isSi ? 'ආරක්ෂක නීති' : 'Guard Rules',
                         color: const Color(0xFF7C3AED),
                         isDark: isDark,
+                        isSi: isSi,
                       ),
                     ),
                   ],
@@ -625,7 +644,7 @@ class _AccountScreenState extends State<AccountScreen> {
 
                 const SizedBox(height: 18),
 
-                // Account & Health Shortcuts
+                // Account & Settings Menu
                 Container(
                   decoration: BoxDecoration(
                     gradient: AppTheme.getBlockGradient(isDark),
@@ -634,12 +653,68 @@ class _AccountScreenState extends State<AccountScreen> {
                   ),
                   child: Column(
                     children: [
+                      // Language Medium Selector Row
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 12),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: primary.withValues(
+                                    alpha: isDark ? 0.2 : 0.12),
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: Icon(Icons.translate_rounded,
+                                  color: primary, size: 20),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    isSi ? 'යෙදුම් භාෂාව' : 'App Language',
+                                    style: (isSi
+                                            ? GoogleFonts.notoSansSinhala(
+                                                fontWeight: FontWeight.w700)
+                                            : GoogleFonts.plusJakartaSans(
+                                                fontWeight: FontWeight.w700))
+                                        .copyWith(
+                                      fontSize: 13.5,
+                                      color: AppTheme.getTextPrimary(isDark),
+                                    ),
+                                  ),
+                                  Text(
+                                    isSi ? 'සිංහල මාධ්‍යය' : 'English Medium',
+                                    style: (isSi
+                                            ? GoogleFonts.notoSansSinhala()
+                                            : GoogleFonts.plusJakartaSans())
+                                        .copyWith(
+                                      fontSize: 11,
+                                      color: AppTheme.getTextSecondary(isDark),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            LanguageTogglePill(isDark: isDark),
+                          ],
+                        ),
+                      ),
+                      _divider(isDark),
                       _menuTile(
                         icon: Icons.health_and_safety_rounded,
-                        title: 'Allergy & Condition Guard',
-                        subtitle: 'අසාත්මිකතා සහ රෝග ආරක්ෂක පැතිකඩ',
+                        title: isSi
+                            ? 'අසාත්මිකතා සහ රෝග ආරක්ෂකය'
+                            : 'Allergy & Condition Guard',
+                        subtitle: isSi
+                            ? 'පවුලේ අසාත්මිකතා සහ රෝග සකසන්න'
+                            : 'Configure family allergies & health conditions',
                         color: primary,
                         isDark: isDark,
+                        isSi: isSi,
                         onTap: () async {
                           await FamilyHealthProfileSheet.show(context);
                           _loadAccountStats();
@@ -648,10 +723,15 @@ class _AccountScreenState extends State<AccountScreen> {
                       _divider(isDark),
                       _menuTile(
                         icon: Icons.alarm_on_rounded,
-                        title: 'Dose Schedule & Reminders',
-                        subtitle: 'අද ගත යුතු බෙහෙත් සහ මතක් කිරීම්',
+                        title: isSi
+                            ? 'මාත්‍රා කාලසටහන සහ මතක් කිරීම්'
+                            : 'Dose Schedule & Reminders',
+                        subtitle: isSi
+                            ? 'අද ගත යුතු බෙහෙත් කළමනාකරණය කරන්න'
+                            : 'Manage daily medicine schedules',
                         color: primary,
                         isDark: isDark,
+                        isSi: isSi,
                         onTap: () async {
                           await Navigator.push(
                             context,
@@ -665,10 +745,13 @@ class _AccountScreenState extends State<AccountScreen> {
                       _divider(isDark),
                       _menuTile(
                         icon: Icons.inventory_2_rounded,
-                        title: 'My Medicine Vault',
-                        subtitle: 'සුරැකි ඖෂධ සහ PDF වාර්තා',
+                        title: isSi ? 'මගේ ඖෂධ ගබඩාව' : 'My Medicine Vault',
+                        subtitle: isSi
+                            ? 'සුරැකි ඖෂධ සහ PDF වාර්තා'
+                            : 'Saved medicines & clinical PDF reports',
                         color: primary,
                         isDark: isDark,
+                        isSi: isSi,
                         onTap: () async {
                           await Navigator.push(
                             context,
@@ -685,13 +768,18 @@ class _AccountScreenState extends State<AccountScreen> {
                             ? Icons.light_mode_rounded
                             : Icons.dark_mode_rounded,
                         title: isDark
-                            ? 'Switch to Light Mode'
-                            : 'Switch to Dark Mode',
-                        subtitle: isDark
-                            ? 'දීප්තිමත් මාදිලියට මාරු වන්න'
-                            : 'අඳුරු මාදිලියට මාරු වන්න',
+                            ? (isSi
+                                ? 'දීප්තිමත් මාදිලියට මාරු වන්න'
+                                : 'Switch to Light Mode')
+                            : (isSi
+                                ? 'අඳුරු මාදිලියට මාරු වන්න'
+                                : 'Switch to Dark Mode'),
+                        subtitle: isSi
+                            ? 'යෙදුමේ වර්ණ තේමාව වෙනස් කරන්න'
+                            : 'Change app color appearance',
                         color: primary,
                         isDark: isDark,
+                        isSi: isSi,
                         onTap: () {
                           ThemeService.setThemeMode(
                             isDark ? ThemeMode.light : ThemeMode.dark,
@@ -701,10 +789,13 @@ class _AccountScreenState extends State<AccountScreen> {
                       _divider(isDark),
                       _menuTile(
                         icon: Icons.lock_reset_rounded,
-                        title: 'Change Password',
-                        subtitle: 'ගිණුමේ මුරපදය වෙනස් කරන්න',
+                        title: isSi ? 'මුරපදය වෙනස් කරන්න' : 'Change Password',
+                        subtitle: isSi
+                            ? 'ඔබේ ගිණුමේ මුරපදය යාවත්කාලීන කරන්න'
+                            : 'Update your account login password',
                         color: primary,
                         isDark: isDark,
+                        isSi: isSi,
                         onTap: _showChangePasswordDialog,
                       ),
                     ],
@@ -713,11 +804,11 @@ class _AccountScreenState extends State<AccountScreen> {
 
                 const SizedBox(height: 18),
 
-                // Sign Out Button
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFFDC2626),
-                    side: const BorderSide(color: Color(0xFFDC2626), width: 1.4),
+                    side:
+                        const BorderSide(color: Color(0xFFDC2626), width: 1.4),
                     backgroundColor: const Color(0xFFDC2626)
                         .withValues(alpha: isDark ? 0.14 : 0.06),
                     padding: const EdgeInsets.symmetric(vertical: 14),
@@ -728,11 +819,13 @@ class _AccountScreenState extends State<AccountScreen> {
                   onPressed: _confirmLogout,
                   icon: const Icon(Icons.logout_rounded),
                   label: Text(
-                    'Sign Out • ගිණුමෙන් ඉවත් වන්න',
-                    style: GoogleFonts.notoSansSinhala(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13.5,
-                    ),
+                    isSi ? 'ගිණුමෙන් ඉවත් වන්න' : 'Sign Out',
+                    style: (isSi
+                            ? GoogleFonts.notoSansSinhala(
+                                fontWeight: FontWeight.w800)
+                            : GoogleFonts.plusJakartaSans(
+                                fontWeight: FontWeight.w800))
+                        .copyWith(fontSize: 13.5),
                   ),
                 ),
               ],
@@ -767,6 +860,7 @@ class _AccountScreenState extends State<AccountScreen> {
     required String label,
     required Color color,
     required bool isDark,
+    required bool isSi,
   }) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
@@ -789,9 +883,12 @@ class _AccountScreenState extends State<AccountScreen> {
           ),
           Text(
             label,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
+            textAlign: TextAlign.center,
+            style: (isSi
+                    ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w600)
+                    : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600))
+                .copyWith(
+              fontSize: 10.5,
               color: AppTheme.getTextSecondary(isDark),
             ),
           ),
@@ -806,6 +903,7 @@ class _AccountScreenState extends State<AccountScreen> {
     required String subtitle,
     required Color color,
     required bool isDark,
+    required bool isSi,
     required VoidCallback onTap,
   }) {
     return ListTile(
@@ -819,15 +917,20 @@ class _AccountScreenState extends State<AccountScreen> {
       ),
       title: Text(
         title,
-        style: GoogleFonts.plusJakartaSans(
+        style: (isSi
+                ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w700)
+                : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700))
+            .copyWith(
           fontSize: 13.5,
-          fontWeight: FontWeight.w700,
           color: AppTheme.getTextPrimary(isDark),
         ),
       ),
       subtitle: Text(
         subtitle,
-        style: GoogleFonts.notoSansSinhala(
+        style: (isSi
+                ? GoogleFonts.notoSansSinhala()
+                : GoogleFonts.plusJakartaSans())
+            .copyWith(
           fontSize: 11,
           color: AppTheme.getTextSecondary(isDark),
         ),

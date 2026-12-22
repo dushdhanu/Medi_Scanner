@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'screens/splash_screen.dart';
 import 'services/auth_service.dart';
+import 'services/language_service.dart';
 import 'services/theme_service.dart';
 import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await ThemeService.init();
+  await LanguageService.init();
   await AuthService.init();
 
   // Configure modern edge-to-edge system overlays
@@ -36,13 +38,18 @@ class MedScanApp extends StatelessWidget {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: ThemeService.themeModeNotifier,
       builder: (context, currentMode, _) {
-        return MaterialApp(
-          title: 'Medi Scan',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.lightTheme(),
-          darkTheme: AppTheme.darkTheme(),
-          themeMode: currentMode,
-          home: homeOverride ?? const SplashScreen(),
+        return ValueListenableBuilder<AppLanguage>(
+          valueListenable: LanguageService.languageNotifier,
+          builder: (context, currentLang, _) {
+            return MaterialApp(
+              title: 'Medi Scan',
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.lightTheme(),
+              darkTheme: AppTheme.darkTheme(),
+              themeMode: currentMode,
+              home: homeOverride ?? const SplashScreen(),
+            );
+          },
         );
       },
     );

@@ -4,6 +4,7 @@ import '../models/dose_reminder.dart';
 import '../models/family_profile.dart';
 import '../models/medicine_analysis_result.dart';
 import '../services/database_service.dart';
+import '../services/language_service.dart';
 import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 
@@ -565,25 +566,14 @@ class _RemindersScreenState extends State<RemindersScreen>
     return Scaffold(
       backgroundColor: AppTheme.getBackground(isDark),
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Dose Schedule & Reminders',
-              style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.w800,
-                fontSize: 16.5,
-              ),
-            ),
-            Text(
-              'අද ගත යුතු බෙහෙත් සහ මතක් කිරීම්',
-              style: GoogleFonts.notoSansSinhala(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: primary,
-              ),
-            ),
-          ],
+        title: Text(
+          LanguageService.isSinhala
+              ? 'මාත්‍රා කාලසටහන සහ මතක් කිරීම්'
+              : 'Dose Schedule & Reminders',
+          style: (LanguageService.isSinhala
+                  ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w800)
+                  : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800))
+              .copyWith(fontSize: 16.5),
         ),
         actions: [
           Padding(
@@ -600,7 +590,10 @@ class _RemindersScreenState extends State<RemindersScreen>
               ),
               onPressed: () => _openAddEditSheet(),
               icon: const Icon(Icons.add_alarm_rounded, size: 17),
-              label: const Text('Add', style: TextStyle(fontSize: 12.5)),
+              label: Text(
+                LanguageService.isSinhala ? 'එක් කරන්න' : 'Add',
+                style: const TextStyle(fontSize: 12.5),
+              ),
             ),
           ),
         ],

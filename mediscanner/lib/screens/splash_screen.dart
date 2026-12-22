@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/auth_service.dart';
+import '../services/language_service.dart';
 import 'auth_screen.dart';
 import 'home_screen.dart';
 
@@ -342,33 +343,26 @@ class _SplashScreenState extends State<SplashScreen>
 
                     const SizedBox(height: 10),
 
-                    // Bilingual Tagline Fade + Slide Up
+                    // Tagline Fade + Slide Up (Active Medium Only)
                     FadeTransition(
                       opacity: _subtitleFade,
                       child: SlideTransition(
                         position: _subtitleSlide,
-                        child: Column(
-                          children: [
-                            Text(
-                              'ඔබේ ස්මාර්ට් ඖෂධ සහ සෞඛ්‍ය සහායක',
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.notoSansSinhala(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: subColor,
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            Text(
-                              'Smart Bilingual Medicine & Health Companion',
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: mutedColor,
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          LanguageService.isSinhala
+                              ? 'ඔබේ ස්මාර්ට් ඖෂධ සහ සෞඛ්‍ය සහායක'
+                              : 'Smart Medicine & Health Companion',
+                          textAlign: TextAlign.center,
+                          style: (LanguageService.isSinhala
+                                  ? GoogleFonts.notoSansSinhala(
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w700,
+                                    )
+                                  : GoogleFonts.plusJakartaSans(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                    ))
+                              .copyWith(color: subColor),
                         ),
                       ),
                     ),

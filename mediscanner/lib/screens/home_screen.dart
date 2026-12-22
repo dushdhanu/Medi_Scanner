@@ -9,6 +9,7 @@ import '../models/user_account.dart';
 import '../services/auth_service.dart';
 import '../services/database_service.dart';
 import '../services/gemini_service.dart';
+import '../services/language_service.dart';
 import '../services/notification_service.dart';
 import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
@@ -840,7 +841,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                   titleSi: 'මෑතකදී ස්කෑන් කළ ඖෂධ',
                                   isDark: isDark,
                                   trailingText: _savedMedicines.isNotEmpty
-                                      ? 'View All (${_savedMedicines.length})'
+                                      ? (LanguageService.isSinhala
+                                          ? 'සියල්ල (${_savedMedicines.length})'
+                                          : 'View All (${_savedMedicines.length})')
                                       : null,
                                   onTrailingTap: () => _openHistoryVault(),
                                 ),
@@ -853,7 +856,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                   titleEn: 'Family Care & Allergy Guard',
                                   titleSi: 'පවුලේ සාමාජිකයන් සහ අසාත්මිකතා ආරක්ෂකය',
                                   isDark: isDark,
-                                  trailingText: 'Edit Guard',
+                                  trailingText: LanguageService.isSinhala
+                                      ? 'සකසන්න'
+                                      : 'Edit Guard',
                                   onTrailingTap: () => _openAllergyGuardSheet(),
                                 ),
                                 const SizedBox(height: 10),
@@ -919,6 +924,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   Widget _buildSpecialistScannerRow(bool isDark) {
     final btnColor = AppTheme.getButtonColor(isDark);
+    final isSi = LanguageService.isSinhala;
     return Row(
       children: [
         Expanded(
@@ -966,22 +972,30 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Loose Pill ID',
+                              isSi ? 'තනි පෙති හඳුනාගැනීම' : 'Loose Pill ID',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: (isSi
+                                      ? GoogleFonts.notoSansSinhala(
+                                          fontWeight: FontWeight.w800)
+                                      : GoogleFonts.plusJakartaSans(
+                                          fontWeight: FontWeight.w800))
+                                  .copyWith(
                                 fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
                                 color: AppTheme.getTextPrimary(isDark),
                               ),
                             ),
                             Text(
-                              'තනි පෙති හඳුනාගැනීම',
+                              isSi ? 'පෙත්තේ අකුරු හා හැඩයෙන්' : 'Identify by shape & imprint',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.notoSansSinhala(
+                              style: (isSi
+                                      ? GoogleFonts.notoSansSinhala(
+                                          fontWeight: FontWeight.w600)
+                                      : GoogleFonts.plusJakartaSans(
+                                          fontWeight: FontWeight.w600))
+                                  .copyWith(
                                 fontSize: 10,
-                                fontWeight: FontWeight.w600,
                                 color: btnColor,
                               ),
                             ),
@@ -1033,22 +1047,30 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Prescription Reader',
+                              isSi ? 'බෙහෙත් තුණ්ඩු කියවීම' : 'Prescription Reader',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: (isSi
+                                      ? GoogleFonts.notoSansSinhala(
+                                          fontWeight: FontWeight.w800)
+                                      : GoogleFonts.plusJakartaSans(
+                                          fontWeight: FontWeight.w800))
+                                  .copyWith(
                                 fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
                                 color: AppTheme.getTextPrimary(isDark),
                               ),
                             ),
                             Text(
-                              'බෙහෙත් තුණ්ඩු කියවීම',
+                              isSi ? 'හඬින් අසන්න + විස්තර' : 'OCR + Voice Read-Aloud',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.notoSansSinhala(
+                              style: (isSi
+                                      ? GoogleFonts.notoSansSinhala(
+                                          fontWeight: FontWeight.w600)
+                                      : GoogleFonts.plusJakartaSans(
+                                          fontWeight: FontWeight.w600))
+                                  .copyWith(
                                 fontSize: 10,
-                                fontWeight: FontWeight.w600,
                                 color: btnColor,
                               ),
                             ),
@@ -1069,6 +1091,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   Widget _buildSinhalaRemedyModeCard(bool isDark) {
     final primary = AppTheme.getPrimary(isDark);
     final btnColor = AppTheme.getButtonColor(isDark);
+    final isSi = LanguageService.isSinhala;
 
     return Container(
       decoration: BoxDecoration(
@@ -1126,12 +1149,18 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         children: [
                           Flexible(
                             child: Text(
-                              'Illness Guide & Sinhala Remedies',
+                              isSi
+                                  ? 'රෝග විස්තර සහ සිංහල වෙදකම්'
+                                  : 'Illness Guide & Sinhala Remedies',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.plusJakartaSans(
+                              style: (isSi
+                                      ? GoogleFonts.notoSansSinhala(
+                                          fontWeight: FontWeight.w800)
+                                      : GoogleFonts.plusJakartaSans(
+                                          fontWeight: FontWeight.w800))
+                                  .copyWith(
                                 fontSize: 13.5,
-                                fontWeight: FontWeight.w800,
                                 color: AppTheme.getTextPrimary(isDark),
                               ),
                             ),
@@ -1146,10 +1175,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
-                              'හෙළ වෙදකම',
-                              style: GoogleFonts.notoSansSinhala(
+                              isSi ? 'හෙළ වෙදකම' : 'AYURVEDA',
+                              style: (isSi
+                                      ? GoogleFonts.notoSansSinhala(
+                                          fontWeight: FontWeight.w800)
+                                      : GoogleFonts.plusJakartaSans(
+                                          fontWeight: FontWeight.w800))
+                                  .copyWith(
                                 fontSize: 9,
-                                fontWeight: FontWeight.w800,
                                 color: isDark
                                     ? const Color(0xFF86EFAC)
                                     : const Color(0xFF15803D),
@@ -1160,12 +1193,18 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'ඕනෑම ලෙඩක් ගැන විස්තර, එවෙලෙට සහනය සහ පාරම්පරික සිංහල බෙහෙත්',
+                        isSi
+                            ? 'ඕනෑම ලෙඩක් ගැන විස්තර, එවෙලෙට සහනය සහ පාරම්පරික සිංහල බෙහෙත්'
+                            : 'Learn about any illness with instant relief & authentic herbal remedies',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.notoSansSinhala(
+                        style: (isSi
+                                ? GoogleFonts.notoSansSinhala(
+                                    fontWeight: FontWeight.w600)
+                                : GoogleFonts.plusJakartaSans(
+                                    fontWeight: FontWeight.w500))
+                            .copyWith(
                           fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
                           color: AppTheme.getTextSecondary(isDark),
                         ),
                       ),
@@ -1190,32 +1229,22 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     VoidCallback? onTrailingTap,
   }) {
     final primary = AppTheme.getPrimary(isDark);
+    final isSi = LanguageService.isSinhala;
 
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                titleEn,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 16.5,
-                  fontWeight: FontWeight.w800,
-                  color: AppTheme.getTextPrimary(isDark),
-                  letterSpacing: -0.3,
-                ),
-              ),
-              Text(
-                titleSi,
-                style: GoogleFonts.notoSansSinhala(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: primary,
-                ),
-              ),
-            ],
+          child: Text(
+            isSi ? titleSi : titleEn,
+            style: (isSi
+                    ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w800)
+                    : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800))
+                .copyWith(
+              fontSize: 16,
+              color: AppTheme.getTextPrimary(isDark),
+              letterSpacing: -0.3,
+            ),
           ),
         ),
         if (trailingText != null && onTrailingTap != null)
@@ -1231,9 +1260,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               children: [
                 Text(
                   trailingText,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: (isSi
+                          ? GoogleFonts.notoSansSinhala(
+                              fontWeight: FontWeight.w700)
+                          : GoogleFonts.plusJakartaSans(
+                              fontWeight: FontWeight.w700))
+                      .copyWith(
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
                     color: primary,
                   ),
                 ),
@@ -1513,10 +1546,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               Icon(Icons.check_circle_outline_rounded, size: 16, color: primary),
               const SizedBox(width: 6),
               Text(
-                'Supported Formats • හඳුනාගත හැකි වර්ග',
-                style: GoogleFonts.notoSansSinhala(
+                LanguageService.isSinhala
+                    ? 'හඳුනාගත හැකි ඖෂධ වර්ග'
+                    : 'Supported Medicine Formats',
+                style: (LanguageService.isSinhala
+                        ? GoogleFonts.notoSansSinhala(
+                            fontWeight: FontWeight.w700)
+                        : GoogleFonts.plusJakartaSans(
+                            fontWeight: FontWeight.w700))
+                    .copyWith(
                   fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
                   color: AppTheme.getTextPrimary(isDark),
                 ),
               ),
@@ -1525,6 +1564,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           const SizedBox(height: 12),
           Row(
             children: types.map((item) {
+              final isSi = LanguageService.isSinhala;
               return Expanded(
                 child: Column(
                   children: [
@@ -1542,18 +1582,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      item['en'] as String,
-                      style: GoogleFonts.plusJakartaSans(
+                      (isSi ? item['si'] : item['en']) as String,
+                      style: (isSi
+                              ? GoogleFonts.notoSansSinhala(
+                                  fontWeight: FontWeight.w700)
+                              : GoogleFonts.plusJakartaSans(
+                                  fontWeight: FontWeight.w700))
+                          .copyWith(
                         fontSize: 11,
-                        fontWeight: FontWeight.w700,
                         color: AppTheme.getTextPrimary(isDark),
-                      ),
-                    ),
-                    Text(
-                      item['si'] as String,
-                      style: GoogleFonts.notoSansSinhala(
-                        fontSize: 9.5,
-                        color: AppTheme.getTextSecondary(isDark),
                       ),
                     ),
                   ],
@@ -1637,19 +1674,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  tip['titleEn']!,
-                  style: GoogleFonts.plusJakartaSans(
+                  LanguageService.isSinhala ? tip['titleSi']! : tip['titleEn']!,
+                  style: (LanguageService.isSinhala
+                          ? GoogleFonts.notoSansSinhala(
+                              fontWeight: FontWeight.w800)
+                          : GoogleFonts.plusJakartaSans(
+                              fontWeight: FontWeight.w800))
+                      .copyWith(
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
                     color: AppTheme.getTextPrimary(isDark),
-                  ),
-                ),
-                Text(
-                  tip['titleSi']!,
-                  style: GoogleFonts.notoSansSinhala(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: accent,
                   ),
                 ),
                 const SizedBox(height: 4),

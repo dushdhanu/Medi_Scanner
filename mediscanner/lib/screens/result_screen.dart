@@ -9,6 +9,7 @@ import '../models/medicine_analysis_result.dart';
 import '../services/allergy_guard_service.dart';
 import '../services/database_service.dart';
 import '../services/gemini_service.dart';
+import '../services/language_service.dart';
 import '../services/notification_service.dart';
 import '../services/tts_service.dart';
 import '../theme/app_theme.dart';
@@ -47,7 +48,11 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
     super.initState();
     _currentResult = widget.result;
     _pillCount = _currentResult.remainingPills ?? 10;
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: LanguageService.isSinhala ? 0 : 1,
+    );
     _tabController.addListener(() {
       if (mounted) setState(() {});
     });
@@ -1192,6 +1197,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
   Widget _buildUncertaintyNotice(bool isDark) {
     final btnColor = AppTheme.getButtonColor(isDark);
     const dangerColor = Color(0xFFDC2626);
+    final isSi = _tabController.index == 0;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -1225,18 +1231,28 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '⚠️ පෙත්ත 100% තහවුරු කළ නොහැක • Pill Not 100% Confirmed',
-                      style: GoogleFonts.notoSansSinhala(
+                      isSi
+                          ? '⚠️ පෙත්ත 100% තහවුරු කළ නොහැක'
+                          : '⚠️ Pill Not 100% Confirmed',
+                      style: (isSi
+                              ? GoogleFonts.notoSansSinhala(
+                                  fontWeight: FontWeight.w800)
+                              : GoogleFonts.plusJakartaSans(
+                                  fontWeight: FontWeight.w800))
+                          .copyWith(
                         fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
                         color: dangerColor,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'මෙම ඖෂධය/පෙත්ත ඡායාරූපයෙන් පමණක් 100% නිවැරදිව හඳුනාගැනීමට අපහසුයි. සැක සහිත පෙති කිසිවිටෙකත් තහවුරු නොකර ගැනීමෙන් වළකින්න!\n'
-                      'කරුණාකර මෙයට අදාළ වෛද්‍ය බෙහෙත් තුණ්ඩුව (Doctor\'s Prescription) ලබා දෙන්න — අපි බෙහෙත් තුණ්ඩුව කියවා මෙම පෙත්ත නිවැරදිව හඳුනාගෙන සියලු විස්තර ලබා දෙන්නම්.',
-                      style: GoogleFonts.notoSansSinhala(
+                      isSi
+                          ? 'මෙම ඖෂධය/පෙත්ත ඡායාරූපයෙන් පමණක් 100% නිවැරදිව හඳුනාගැනීමට අපහසුයි. සැක සහිත පෙති කිසිවිටෙකත් තහවුරු නොකර ගැනීමෙන් වළකින්න!\nකරුණාකර මෙයට අදාළ වෛද්‍ය බෙහෙත් තුණ්ඩුව ලබා දෙන්න — අපි බෙහෙත් තුණ්ඩුව කියවා මෙම පෙත්ත නිවැරදිව හඳුනාගෙන සියලු විස්තර ලබා දෙන්නම්.'
+                          : 'This pill/medicine cannot be 100% verified from the photo alone. Never take an unconfirmed tablet!\nPlease upload the related Doctor\'s Prescription — we will read the prescription and cross-match your pill safely.',
+                      style: (isSi
+                              ? GoogleFonts.notoSansSinhala()
+                              : GoogleFonts.plusJakartaSans())
+                          .copyWith(
                         fontSize: 11.5,
                         color: AppTheme.getTextPrimary(isDark),
                         height: 1.45,
@@ -1249,21 +1265,24 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
           ),
           const SizedBox(height: 12),
           if (_isVerifyingPrescription)
-            const Center(
+            Center(
               child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    SizedBox(
+                    const SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2.2),
                     ),
-                    SizedBox(width: 10),
+                    const SizedBox(width: 10),
                     Text(
-                      'බෙහෙත් තුණ්ඩුව කියවා පෙත්ත ගලපමින් පවතී...',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                      isSi
+                          ? 'බෙහෙත් තුණ්ඩුව කියවා පෙත්ත ගලපමින් පවතී...'
+                          : 'Reading prescription & matching pill...',
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
@@ -1286,11 +1305,13 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                         _verifyWithPrescription(ImageSource.camera),
                     icon: const Icon(Icons.photo_camera_rounded, size: 17),
                     label: Text(
-                      'බෙහෙත් තුණ්ඩුව ගන්න',
-                      style: GoogleFonts.notoSansSinhala(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      isSi ? 'බෙහෙත් තුණ්ඩුව ගන්න' : 'Scan Prescription',
+                      style: (isSi
+                              ? GoogleFonts.notoSansSinhala(
+                                  fontWeight: FontWeight.w700)
+                              : GoogleFonts.plusJakartaSans(
+                                  fontWeight: FontWeight.w700))
+                          .copyWith(fontSize: 11.5),
                     ),
                   ),
                 ),
@@ -1307,11 +1328,13 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                         _verifyWithPrescription(ImageSource.gallery),
                     icon: const Icon(Icons.photo_library_rounded, size: 17),
                     label: Text(
-                      'ගැලරියෙන් දෙන්න',
-                      style: GoogleFonts.notoSansSinhala(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      isSi ? 'ගැලරියෙන් දෙන්න' : 'Upload Rx',
+                      style: (isSi
+                              ? GoogleFonts.notoSansSinhala(
+                                  fontWeight: FontWeight.w700)
+                              : GoogleFonts.plusJakartaSans(
+                                  fontWeight: FontWeight.w700))
+                          .copyWith(fontSize: 11.5),
                     ),
                   ),
                 ),
