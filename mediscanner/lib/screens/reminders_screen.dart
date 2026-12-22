@@ -555,6 +555,13 @@ class _RemindersScreenState extends State<RemindersScreen>
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<AppLanguage>(
+      valueListenable: LanguageService.languageNotifier,
+      builder: (context, _, _) => _buildRemindersScaffold(context),
+    );
+  }
+
+  Widget _buildRemindersScaffold(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primary = AppTheme.getPrimary(isDark);
     final btnColor = AppTheme.getButtonColor(isDark);

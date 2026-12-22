@@ -681,6 +681,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<AppLanguage>(
+      valueListenable: LanguageService.languageNotifier,
+      builder: (context, _, _) => _buildHomeScaffold(context),
+    );
+  }
+
+  Widget _buildHomeScaffold(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final bg = AppTheme.getBackground(isDark);

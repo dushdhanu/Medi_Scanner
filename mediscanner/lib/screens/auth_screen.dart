@@ -150,6 +150,13 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<AppLanguage>(
+      valueListenable: LanguageService.languageNotifier,
+      builder: (context, _, _) => _buildAuthScaffold(context),
+    );
+  }
+
+  Widget _buildAuthScaffold(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isSi = LanguageService.isSinhala;
     final primary = AppTheme.getPrimary(isDark);

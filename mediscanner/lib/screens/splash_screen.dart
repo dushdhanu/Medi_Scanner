@@ -119,6 +119,13 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<AppLanguage>(
+      valueListenable: LanguageService.languageNotifier,
+      builder: (context, _, _) => _buildSplashScaffold(context),
+    );
+  }
+
+  Widget _buildSplashScaffold(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final titleColor = isDark ? const Color(0xFFF3F6FF) : const Color(0xFF16233B);
     final subColor = isDark ? const Color(0xFFA5B4FC) : const Color(0xFF2563EB);

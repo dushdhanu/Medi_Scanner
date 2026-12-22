@@ -404,6 +404,13 @@ class _AccountScreenState extends State<AccountScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<AppLanguage>(
+      valueListenable: LanguageService.languageNotifier,
+      builder: (context, _, _) => _buildAccountScaffold(context),
+    );
+  }
+
+  Widget _buildAccountScaffold(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isSi = LanguageService.isSinhala;
     final primary = AppTheme.getPrimary(isDark);

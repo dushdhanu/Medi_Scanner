@@ -232,6 +232,13 @@ class _PillIdentifierScreenState extends State<PillIdentifierScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<AppLanguage>(
+      valueListenable: LanguageService.languageNotifier,
+      builder: (context, _, _) => _buildPillScaffold(context),
+    );
+  }
+
+  Widget _buildPillScaffold(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primary = AppTheme.getPrimary(isDark);
     final btnColor = AppTheme.getButtonColor(isDark);
