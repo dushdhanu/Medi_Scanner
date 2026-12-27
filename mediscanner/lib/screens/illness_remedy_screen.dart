@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../data/offline_sinhala_remedies.dart';
 import '../models/family_profile.dart';
 import '../models/illness_remedy_result.dart';
 import '../services/gemini_service.dart';
@@ -142,24 +143,65 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
         _isLoading = false;
       });
     } catch (e) {
+      // Automatic fallback to curated authentic Sri Lankan offline guide if network drops
+      final offlineFallback = OfflineSinhalaRemedies.findMatch(query);
+      if (offlineFallback != null) {
+        await _saveToRecent(offlineFallback);
+        if (!mounted) return;
+        setState(() {
+          _currentResult = offlineFallback;
+          _isLoading = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppTheme.buttonColor,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            content: Text(
+              _isSinhala
+                  ? 'අන්තර්ජාල සබඳතාව මන්දගාමී බැවින් අපගේ විශ්වසනීය Offline සිංහල වෙදකම් මාර්ගෝපදේශය පෙන්වන ලදී.'
+                  : 'Network temporarily unavailable — loaded verified offline Sri Lankan remedy guide.',
+              style: _isSinhala
+                  ? AppTheme.sinhalaText(fontSize: 12, color: Colors.white)
+                  : const TextStyle(fontSize: 12, color: Colors.white),
+            ),
+          ),
+        );
+        return;
+      }
+
       if (!mounted) return;
       setState(() => _isLoading = false);
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.error_outline_rounded, color: Colors.redAccent),
-              SizedBox(width: 8),
-              Text('Lookup Notice'),
+              const Icon(Icons.wifi_off_rounded, color: Colors.redAccent),
+              const SizedBox(width: 8),
+              Text(_isSinhala ? 'සබඳතා දෝෂයක්' : 'Connection Notice'),
             ],
           ),
-          content: Text(e.toString(), style: const TextStyle(height: 1.4)),
+          content: Text(
+            _isSinhala
+                ? 'දැනට අන්තර්ජාල සබඳතාවයේ ගැටළුවක් ඇත. කරුණාකර ඔබගේ අන්තර්ජාල සබඳතාව පරීක්ෂා කර නැවත උත්සාහ කරන්න.'
+                : 'Could not reach Gemini AI right now. Please check your internet connection and try again.',
+            style: _isSinhala
+                ? AppTheme.sinhalaText(fontSize: 13)
+                : const TextStyle(height: 1.4, fontSize: 13),
+          ),
           actions: [
-            ElevatedButton(
+            TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('OK'),
+              child: Text(_isSinhala ? 'වසන්න' : 'Close'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _searchIllness(query);
+              },
+              child: Text(_isSinhala ? 'නැවත උත්සාහ කරන්න' : 'Retry'),
             ),
           ],
         ),

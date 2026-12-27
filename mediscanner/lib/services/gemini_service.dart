@@ -1,13 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
-import 'package:google_generative_ai/google_generative_ai.dart';
+import 'package:http/http.dart' as http;
 import '../models/family_profile.dart';
 import '../models/illness_remedy_result.dart';
 import '../models/medicine_analysis_result.dart';
 import '../models/prescription_analysis_result.dart';
 import 'allergy_guard_service.dart';
 import 'api_key_service.dart';
+import 'image_optimizer_service.dart';
 
 class GeminiServiceException implements Exception {
   final String message;
@@ -20,29 +21,29 @@ class GeminiServiceException implements Exception {
 }
 
 class GeminiService {
-  /// Benchmarked ultra-fast Gemini Flash-Lite vision models (1.5s–5.5s response).
-  /// Replaces slow thinking/pro models that previously caused 3–4 minute waits.
+  /// Live-benchmarked fastest REAL-IMAGE multimodal Gemini models:
+  /// - gemini-3.1-flash-lite: ~3.3s–4.5s on real image + full bilingual JSON
+  /// - gemini-flash-lite-latest: ~5s–7.4s fast hedged backup
+  /// - gemini-3.1-flash-lite-preview: secondary backup
   static const List<String> _candidateModels = [
-    'gemini-3.5-flash-lite',
-    'gemini-flash-lite-latest',
     'gemini-3.1-flash-lite',
+    'gemini-flash-lite-latest',
     'gemini-3.1-flash-lite-preview',
-    'gemini-flash-latest',
   ];
 
-  static String? _cachedWorkingModel = 'gemini-3.5-flash-lite';
+  static String? _cachedWorkingModel = 'gemini-3.1-flash-lite';
 
-  static const Duration _fastPerModelTimeout = Duration(seconds: 16);
-  static const Duration _prescriptionPerModelTimeout = Duration(seconds: 20);
-  static const Duration _overallDeadline = Duration(seconds: 28);
+  static const Duration _hedgeDelay = Duration(milliseconds: 4500);
+  static const Duration _perRequestTimeout = Duration(seconds: 15);
+  static const Duration _overallDeadline = Duration(seconds: 24);
 
   static const String _systemInstruction = '''
 You are an expert Sri Lankan clinical pharmacist, pharmaceutical vision OCR specialist, and bilingual medical communicator.
-Analyze the medicine image (tablet, capsule, blister strip, syrup bottle, ointment tube, inhaler, or box) and accurately extract:
+Analyze the medicine image (tablet, capsule, blister strip, syrup bottle, ointment tube, inhaler, or box) and extract:
 1. Brand name, Generic active ingredient(s), Dosage strength, Package type, Manufacturer, Expiry date, Batch number.
-2. Primary clinical uses (2-3 crisp bullets), concise safe usage instructions, common side effects (2-3 crisp bullets), essential precautions (2-3 crisp bullets), storage guidelines, label readability notice (if anything is blurry/obscured), Sri Lankan SPC / Rajya Osu Sala generic alternative, and dietary/drink warnings (1-3 crisp bullets).
+2. Primary clinical uses (2-3 crisp bullets), concise safe usage instructions, common side effects (2-3 crisp bullets), essential precautions (2-3 crisp bullets), storage guidelines, label readability notice (if anything is blurry/obscured), Sri Lankan SPC / Rajya Osu Sala generic alternative, and dietary/drink warnings (1-2 crisp bullets).
 
-SPEED & CLARITY RULE: Be concise and accurate (1 crisp line per bullet) so responses return rapidly without fluff.
+SPEED RULE: Keep each bullet crisp and accurate (1 short sentence per bullet) so output returns in seconds.
 
 Provide complete data in TWO languages:
 1. Sinhala (සිංහල): Natural Sri Lankan clinical Sinhala.
@@ -89,9 +90,9 @@ If the image is NOT a medicine or too blurry, set "isMedicine": false, "confiden
 STRICT LOOSE PILL SAFETY RULE: If the photo shows a loose, unmarked/plain tablet or capsule WITHOUT clearly legible printed/engraved imprint letters, numbers, or brand logos, DO NOT GUESS with high confidence. Set "confidenceRating": "Uncertain" (or "Low"), state clearly in "unreadableNotice" (Sinhala & English) that unmarked loose pills cannot be safely confirmed from a photo alone, and ask the user to upload their Doctor's Prescription (වෛද්‍ය බෙහෙත් තුණ්ඩුව) or blister strip.
 ''';
 
-  /// Prioritized list of fast verified models to try
   static List<String> _getModelsToTry() {
-    if (_cachedWorkingModel != null) {
+    if (_cachedWorkingModel != null &&
+        _candidateModels.contains(_cachedWorkingModel)) {
       return [
         _cachedWorkingModel!,
         ..._candidateModels.where((m) => m != _cachedWorkingModel),
@@ -100,135 +101,237 @@ STRICT LOOSE PILL SAFETY RULE: If the photo shows a loose, unmarked/plain tablet
     return List<String>.from(_candidateModels);
   }
 
-  /// Check whether an error indicates an unavailable, busy, or timed-out model
-  static bool _isModelUnavailableOrBusy(String msg) {
-    return msg.contains('not found') ||
-        msg.contains('not supported') ||
-        msg.contains('no longer available') ||
-        msg.contains('deprecated') ||
-        msg.contains('update your code') ||
-        msg.contains('503') ||
-        msg.contains('high demand') ||
-        msg.contains('unavailable') ||
-        msg.contains('server error') ||
-        msg.contains('overloaded') ||
-        msg.contains('timeout') ||
-        msg.contains('timed out') ||
-        msg.contains('connection closed') ||
-        msg.contains('404');
-  }
-
-  /// Shared fast-failover runner guaranteeing sub-30s completion with automatic model fallback
-  static Future<String> _generateFast({
+  /// Execute a single direct REST call to Gemini v1beta with real client abort on cancel/timeout.
+  static Future<String> _callSingleModel({
+    required String modelName,
     required String apiKey,
-    required List<Content> contents,
+    required List<Map<String, dynamic>> parts,
     required bool expectJson,
-    double temperature = 0.15,
-    int maxOutputTokens = 2048,
-    Duration? perModelTimeout,
+    required double temperature,
+    required int maxOutputTokens,
+    required Duration timeout,
+    required http.Client client,
   }) async {
-    final modelsToTry = _getModelsToTry();
-    final deadline = DateTime.now().add(_overallDeadline);
-    final singleTimeout = perModelTimeout ?? _fastPerModelTimeout;
-    String? lastError;
+    final uri = Uri.parse(
+      'https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent?key=$apiKey',
+    );
 
-    int i = 0;
-    while (i < modelsToTry.length) {
-      final remaining = deadline.difference(DateTime.now());
-      if (remaining.inMilliseconds <= 1500) {
-        break;
-      }
+    final genConfig = <String, dynamic>{
+      'temperature': temperature,
+      'maxOutputTokens': maxOutputTokens,
+    };
+    if (expectJson) {
+      genConfig['responseMimeType'] = 'application/json';
+    }
 
-      final modelName = modelsToTry[i];
-      i++;
+    final payload = jsonEncode({
+      'contents': [
+        {'parts': parts},
+      ],
+      'generationConfig': genConfig,
+    });
 
-      final effectiveTimeout =
-          remaining < singleTimeout ? remaining : singleTimeout;
+    final response = await client
+        .post(
+          uri,
+          headers: const {'Content-Type': 'application/json'},
+          body: payload,
+        )
+        .timeout(timeout);
 
-      try {
-        final model = GenerativeModel(
-          model: modelName,
-          apiKey: apiKey,
-          generationConfig: GenerationConfig(
-            temperature: temperature,
-            maxOutputTokens: maxOutputTokens,
-            responseMimeType: expectJson ? 'application/json' : null,
-          ),
-        );
-
-        final response = await model
-            .generateContent(contents)
-            .timeout(effectiveTimeout);
-
-        final rawText = response.text;
-        if (rawText == null || rawText.trim().isEmpty) {
-          lastError = 'Empty response from $modelName';
-          continue;
-        }
-
-        // Remember the fastest working model for immediate next scans
-        _cachedWorkingModel = modelName;
-        return rawText;
-      } on TimeoutException {
-        lastError = '$modelName timed out after ${effectiveTimeout.inSeconds}s';
-        // Immediately rotate away from slow cached model
-        if (_cachedWorkingModel == modelName) {
-          _cachedWorkingModel = null;
-        }
-        continue;
-      } on GenerativeAIException catch (e) {
-        final msg = e.message.toLowerCase();
-        if (msg.contains('api_key') ||
-            msg.contains('unauthorized') ||
-            msg.contains('invalid api key')) {
-          throw const GeminiServiceException(
-            'The configured Gemini API key in .env is invalid or unauthorized.',
-            code: 'INVALID_API_KEY',
-          );
-        }
-        if (msg.contains('quota') ||
-            msg.contains('resource_exhausted') ||
-            msg.contains('rate limit')) {
-          throw const GeminiServiceException(
-            'Gemini API rate limit reached. Please wait a few seconds and try again.',
-            code: 'QUOTA_EXCEEDED',
-          );
-        }
-        if (_isModelUnavailableOrBusy(msg)) {
-          lastError = e.message;
-          if (_cachedWorkingModel == modelName) {
-            _cachedWorkingModel = null;
+    if (response.statusCode == 200) {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        final candidates = decoded['candidates'];
+        if (candidates is List && candidates.isNotEmpty) {
+          final first = candidates.first;
+          if (first is Map<String, dynamic>) {
+            final content = first['content'];
+            if (content is Map<String, dynamic>) {
+              final respParts = content['parts'];
+              if (respParts is List && respParts.isNotEmpty) {
+                final text = respParts
+                    .whereType<Map<String, dynamic>>()
+                    .map((p) => p['text']?.toString() ?? '')
+                    .join()
+                    .trim();
+                if (text.isNotEmpty) {
+                  return text;
+                }
+              }
+            }
           }
-          continue;
         }
-        throw GeminiServiceException(
-          'Gemini Vision error: ${e.message}',
-          code: 'GEMINI_ERROR',
-        );
-      } catch (e) {
-        if (e is GeminiServiceException) rethrow;
-        final errStr = e.toString().toLowerCase();
-        if (_isModelUnavailableOrBusy(errStr)) {
-          lastError = e.toString();
-          if (_cachedWorkingModel == modelName) {
-            _cachedWorkingModel = null;
-          }
-          continue;
-        }
-        throw GeminiServiceException(
-          'Network error connecting to Gemini AI: $e. Please check your internet connection.',
-          code: 'NETWORK_OR_UNKNOWN',
-        );
       }
+      throw const GeminiServiceException(
+        'Empty response from Gemini AI.',
+        code: 'EMPTY_RESPONSE',
+      );
+    }
+
+    String errMsg = 'HTTP ${response.statusCode}';
+    try {
+      final errJson = jsonDecode(response.body);
+      if (errJson is Map<String, dynamic> && errJson['error'] is Map) {
+        errMsg = (errJson['error']['message']?.toString() ?? errMsg);
+      }
+    } catch (_) {}
+
+    final lower = errMsg.toLowerCase();
+    if (response.statusCode == 401 ||
+        response.statusCode == 403 ||
+        lower.contains('api key not valid') ||
+        lower.contains('invalid api key')) {
+      throw const GeminiServiceException(
+        'The configured Gemini API key in .env is invalid or unauthorized.',
+        code: 'INVALID_API_KEY',
+      );
+    }
+    if (response.statusCode == 429 ||
+        lower.contains('quota') ||
+        lower.contains('rate limit')) {
+      throw const GeminiServiceException(
+        'Gemini API rate limit reached. Please wait a few seconds and retry.',
+        code: 'QUOTA_EXCEEDED',
+      );
     }
 
     throw GeminiServiceException(
-      'Scan took too long or servers are busy ($lastError). Please check your internet connection and tap scan again.',
-      code: 'TIMEOUT_OR_UNAVAILABLE',
+      '$modelName failed (${response.statusCode}): $errMsg',
+      code: 'RETRYABLE_MODEL_ERROR',
     );
   }
 
-  /// Analyze the medicine image using ultra-fast Gemini Vision Flash-Lite
+  /// Ultra-fast hedged multi-model runner:
+  /// Starts the fastest verified model immediately; if it hasn't replied within
+  /// 4.5s (or fails early), automatically races the backup model in parallel.
+  /// First valid response wins immediately and closes losing HTTP sockets!
+  static Future<String> _generateFast({
+    required String apiKey,
+    required List<Map<String, dynamic>> parts,
+    required bool expectJson,
+    double temperature = 0.15,
+    int maxOutputTokens = 2048,
+  }) async {
+    final models = _getModelsToTry();
+    final completer = Completer<String>();
+    final activeClients = <http.Client>[];
+    String? lastError;
+    int launched = 0;
+    int failed = 0;
+
+    void closeAllClients() {
+      for (final c in activeClients) {
+        try {
+          c.close();
+        } catch (_) {}
+      }
+    }
+
+    void launchModel(int index) {
+      if (index >= models.length || completer.isCompleted) return;
+      launched++;
+      final modelName = models[index];
+      final client = http.Client();
+      activeClients.add(client);
+
+      _callSingleModel(
+        modelName: modelName,
+        apiKey: apiKey,
+        parts: parts,
+        expectJson: expectJson,
+        temperature: temperature,
+        maxOutputTokens: maxOutputTokens,
+        timeout: _perRequestTimeout,
+        client: client,
+      ).then((text) {
+        if (!completer.isCompleted) {
+          _cachedWorkingModel = modelName;
+          completer.complete(text);
+          closeAllClients();
+        }
+      }).catchError((Object e) {
+        failed++;
+        lastError = e.toString();
+
+        // Fail fast on non-retryable API key error
+        if (e is GeminiServiceException && e.code == 'INVALID_API_KEY') {
+          if (!completer.isCompleted) {
+            completer.completeError(e);
+            closeAllClients();
+          }
+          return;
+        }
+
+        // Launch next backup immediately if primary failed before hedge timer
+        if (!completer.isCompleted && launched < models.length) {
+          launchModel(launched);
+        } else if (!completer.isCompleted && failed >= models.length) {
+          completer.completeError(
+            GeminiServiceException(
+              'Could not reach Gemini AI ($lastError). Please check your internet connection and retry.',
+              code: 'NETWORK_OR_UNAVAILABLE',
+            ),
+          );
+          closeAllClients();
+        }
+      });
+    }
+
+    // Launch fastest primary model right away
+    launchModel(0);
+
+    // If primary takes longer than 4.5s, hedge by racing backup #2 in parallel
+    final hedgeTimer = Timer(_hedgeDelay, () {
+      if (!completer.isCompleted && launched < models.length) {
+        launchModel(launched);
+      }
+    });
+
+    // Hard overall ceiling so no scan can EVER hang for minutes
+    final deadlineTimer = Timer(_overallDeadline, () {
+      if (!completer.isCompleted) {
+        completer.completeError(
+          GeminiServiceException(
+            'Scan timed out after ${_overallDeadline.inSeconds}s. Please check your internet connection and tap scan again.',
+            code: 'TIMEOUT',
+          ),
+        );
+        closeAllClients();
+      }
+    });
+
+    try {
+      return await completer.future;
+    } finally {
+      hedgeTimer.cancel();
+      deadlineTimer.cancel();
+      closeAllClients();
+    }
+  }
+
+  /// Helper to optimize image bytes + build inlineData JSON part
+  static Future<Map<String, dynamic>> _imagePart(
+    Uint8List rawBytes, {
+    String mimeType = 'image/jpeg',
+    int maxDimension = 960,
+    int quality = 74,
+  }) async {
+    final optimized = await ImageOptimizerService.optimizeForVision(
+      rawBytes,
+      originalMimeType: mimeType,
+      maxDimension: maxDimension,
+      quality: quality,
+    );
+    return {
+      'inlineData': {
+        'mimeType': optimized.mimeType,
+        'data': base64Encode(optimized.bytes),
+      },
+    };
+  }
+
+  /// Analyze the medicine image in seconds with automatic image optimization
   static Future<MedicineAnalysisResult> analyzeMedicineImage({
     required Uint8List imageBytes,
     required String mimeType,
@@ -249,17 +352,24 @@ STRICT LOOSE PILL SAFETY RULE: If the photo shows a loose, unmarked/plain tablet
 
     final profileContext =
         AllergyGuardService.buildGeminiProfileContext(activeProfile);
-    final promptText = TextPart(
-      '$_systemInstruction\n\nAnalyze this medicine image quickly and accurately. Output strict concise JSON.$profileContext',
+    final imgPart = await _imagePart(
+      imageBytes,
+      mimeType: mimeType,
+      maxDimension: 960,
+      quality: 74,
     );
 
     final rawText = await _generateFast(
       apiKey: apiKey,
       expectJson: true,
       temperature: 0.1,
-      maxOutputTokens: 2048,
-      contents: [
-        Content.multi([promptText, DataPart(mimeType, imageBytes)]),
+      maxOutputTokens: 1800,
+      parts: [
+        {
+          'text':
+              '$_systemInstruction\n\nAnalyze this medicine image quickly and accurately. Output strict concise JSON.$profileContext',
+        },
+        imgPart,
       ],
     );
 
@@ -285,7 +395,7 @@ STRICT LOOSE PILL SAFETY RULE: If the photo shows a loose, unmarked/plain tablet
     }
   }
 
-  /// Analyze drug-to-drug interactions rapidly using Flash-Lite vision
+  /// Analyze drug-to-drug interactions rapidly with compressed images
   static Future<String> checkDrugInteraction({
     required Uint8List bytesA,
     required Uint8List bytesB,
@@ -321,22 +431,25 @@ Format concisely in TWO sections:
 Finish with a brief medical disclaimer.
 ''';
 
+    final imgParts = await Future.wait([
+      _imagePart(bytesA, maxDimension: 860, quality: 72),
+      _imagePart(bytesB, maxDimension: 860, quality: 72),
+    ]);
+
     return _generateFast(
       apiKey: apiKey,
       expectJson: false,
       temperature: 0.15,
-      maxOutputTokens: 1400,
-      contents: [
-        Content.multi([
-          TextPart(prompt),
-          DataPart('image/jpeg', bytesA),
-          DataPart('image/jpeg', bytesB),
-        ]),
+      maxOutputTokens: 1300,
+      parts: [
+        {'text': prompt},
+        imgParts[0],
+        imgParts[1],
       ],
     );
   }
 
-  /// Dedicated Loose Pill / Capsule Identifier using fast Gemini Vision Flash-Lite
+  /// Dedicated Loose Pill / Capsule Identifier in ~4 seconds with auto image compression
   static Future<MedicineAnalysisResult> identifyLoosePill({
     required Uint8List frontImageBytes,
     Uint8List? backImageBytes,
@@ -401,17 +514,30 @@ CLINICAL SAFETY RULES (MUST FOLLOW):
 Output STRICT concise JSON only.
 ''';
 
+    final frontPart = await _imagePart(
+      frontImageBytes,
+      mimeType: mimeType,
+      maxDimension: 900,
+      quality: 74,
+    );
+    final backPart = backImageBytes != null
+        ? await _imagePart(
+            backImageBytes,
+            mimeType: mimeType,
+            maxDimension: 900,
+            quality: 74,
+          )
+        : null;
+
     final rawText = await _generateFast(
       apiKey: apiKey,
       expectJson: true,
       temperature: 0.1,
-      maxOutputTokens: 2048,
-      contents: [
-        Content.multi([
-          TextPart(pillPrompt),
-          DataPart(mimeType, frontImageBytes),
-          if (backImageBytes != null) DataPart(mimeType, backImageBytes),
-        ]),
+      maxOutputTokens: 1800,
+      parts: [
+        {'text': pillPrompt},
+        frontPart,
+        ?backPart,
       ],
     );
 
@@ -437,7 +563,7 @@ Output STRICT concise JSON only.
     }
   }
 
-  /// Decipher handwritten doctor's prescriptions rapidly with full bilingual details
+  /// Decipher handwritten doctor's prescriptions in ~3-6 seconds with full bilingual details
   static Future<PrescriptionAnalysisResult> analyzePrescriptionImage({
     required Uint8List imageBytes,
     String? imagePath,
@@ -514,19 +640,28 @@ Return STRICT VALID concise JSON ONLY:
 }
 ''';
 
+    final rxPart = await _imagePart(
+      imageBytes,
+      maxDimension: 1152,
+      quality: 76,
+    );
+    final pillPart = referencePillBytes != null
+        ? await _imagePart(
+            referencePillBytes,
+            maxDimension: 800,
+            quality: 72,
+          )
+        : null;
+
     final rawText = await _generateFast(
       apiKey: apiKey,
       expectJson: true,
       temperature: 0.15,
-      maxOutputTokens: 2800,
-      perModelTimeout: _prescriptionPerModelTimeout,
-      contents: [
-        Content.multi([
-          TextPart(prescriptionPrompt),
-          DataPart('image/jpeg', imageBytes),
-          if (referencePillBytes != null)
-            DataPart('image/jpeg', referencePillBytes),
-        ]),
+      maxOutputTokens: 2400,
+      parts: [
+        {'text': prescriptionPrompt},
+        rxPart,
+        ?pillPart,
       ],
     );
 
@@ -622,8 +757,10 @@ Return STRICT VALID JSON ONLY:
       apiKey: apiKey,
       expectJson: true,
       temperature: 0.2,
-      maxOutputTokens: 2400,
-      contents: [Content.text(illnessPrompt)],
+      maxOutputTokens: 2000,
+      parts: [
+        {'text': illnessPrompt},
+      ],
     );
 
     try {

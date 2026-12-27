@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mediscanner/data/offline_sinhala_remedies.dart';
 import 'package:mediscanner/models/illness_remedy_result.dart';
 
 void main() {
@@ -82,6 +83,18 @@ void main() {
       expect(result.isEmergencyCondition, isTrue);
       expect(result.severityLevel, 'Urgent');
       expect(result.emergencyAlertSi, contains('1990'));
+    });
+
+    test('OfflineSinhalaRemedies resolves Gastritis and common Sri Lankan conditions', () {
+      final gastritis = OfflineSinhalaRemedies.findMatch('ගැස්ට්‍රයිටිස් (Gastritis / Acidity)');
+      expect(gastritis, isNotNull);
+      expect(gastritis!.sinhala.instantReliefRemedies, isNotEmpty);
+      expect(gastritis.sinhala.sinhalaRemedies, isNotEmpty);
+      expect(gastritis.english.illnessName, contains('Gastritis'));
+
+      final cold = OfflineSinhalaRemedies.findMatch('kassa');
+      expect(cold, isNotNull);
+      expect(cold!.sinhala.sinhalaRemedies.first.name, contains('කොත්තමල්ලි'));
     });
   });
 }
