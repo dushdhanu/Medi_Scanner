@@ -1,3 +1,4 @@
+import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -91,7 +92,7 @@ class ScanGuideSheet extends StatelessWidget {
                     ),
                     Text(
                       'නිවැරදි තොරතුරු ලබා ගැනීමට උපදෙස්',
-                      style: GoogleFonts.notoSansSinhala(
+                      style: AppTheme.sinhalaText(
                         fontSize: 12,
                         color: isDark ? const Color(0xFF8C9E9E) : const Color(0xFF5F6E6E),
                       ),

@@ -253,7 +253,7 @@ class _RemindersScreenState extends State<RemindersScreen>
                               ),
                               Text(
                                 'ඖෂධ මාත්‍රා මතක් කිරීමක් සකසන්න',
-                                style: GoogleFonts.notoSansSinhala(
+                                style: AppTheme.sinhalaText(
                                   fontSize: 11,
                                   color: AppTheme.getPrimary(isDark),
                                   fontWeight: FontWeight.w600,
@@ -269,7 +269,7 @@ class _RemindersScreenState extends State<RemindersScreen>
                       if (_vaultMedicines.isNotEmpty) ...[
                         Text(
                           'Quick Pick from Vault (සුරැකි ඖෂධ වලින් තෝරන්න)',
-                          style: GoogleFonts.notoSansSinhala(
+                          style: AppTheme.sinhalaText(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
                             color: AppTheme.getTextSecondary(isDark),
@@ -329,7 +329,7 @@ class _RemindersScreenState extends State<RemindersScreen>
                       // Family Member selector
                       Text(
                         'Family Member (පවුලේ සාමාජිකයා)',
-                        style: GoogleFonts.notoSansSinhala(
+                        style: AppTheme.sinhalaText(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                           color: AppTheme.getTextSecondary(isDark),
@@ -367,7 +367,7 @@ class _RemindersScreenState extends State<RemindersScreen>
                       // Time Slot Presets + Custom Time Picker
                       Text(
                         'Dose Time (වේලාව තෝරන්න)',
-                        style: GoogleFonts.notoSansSinhala(
+                        style: AppTheme.sinhalaText(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                           color: AppTheme.getTextSecondary(isDark),
@@ -507,7 +507,7 @@ class _RemindersScreenState extends State<RemindersScreen>
                             existing == null
                                 ? 'Save Reminder • මතක් කිරීම සුරකින්න'
                                 : 'Update Reminder • යාවත්කාලීන කරන්න',
-                            style: GoogleFonts.notoSansSinhala(
+                            style: AppTheme.sinhalaText(
                               fontWeight: FontWeight.w700,
                               fontSize: 13.5,
                             ),
@@ -578,7 +578,7 @@ class _RemindersScreenState extends State<RemindersScreen>
               ? 'මාත්‍රා කාලසටහන සහ මතක් කිරීම්'
               : 'Dose Schedule & Reminders',
           style: (LanguageService.isSinhala
-                  ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w800)
+                  ? AppTheme.sinhalaText(fontWeight: FontWeight.w800)
                   : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800))
               .copyWith(fontSize: 16.5),
         ),
@@ -657,7 +657,7 @@ class _RemindersScreenState extends State<RemindersScreen>
                               totalToday == 0
                                   ? 'අද දිනට මාත්‍රා මතක් කිරීම් සකසා නැත'
                                   : 'අද මාත්‍රා $takenToday / $totalToday ලබාගෙන ඇත',
-                              style: GoogleFonts.notoSansSinhala(
+                              style: AppTheme.sinhalaText(
                                 fontSize: 11.5,
                                 color: primary,
                                 fontWeight: FontWeight.w600,
@@ -723,7 +723,7 @@ class _RemindersScreenState extends State<RemindersScreen>
                     selectedColor: btnColor,
                     label: Text(
                       'All Family (සියලු දෙනා)',
-                      style: GoogleFonts.notoSansSinhala(
+                      style: AppTheme.sinhalaText(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                         color: _selectedProfileId == 'all'
@@ -906,7 +906,7 @@ class _RemindersScreenState extends State<RemindersScreen>
               const SizedBox(width: 6),
               Text(
                 '$titleEn • $titleSi',
-                style: GoogleFonts.notoSansSinhala(
+                style: AppTheme.sinhalaText(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
                   color: AppTheme.getTextPrimary(isDark),
@@ -1097,7 +1097,7 @@ class _RemindersScreenState extends State<RemindersScreen>
                       const SizedBox(height: 2),
                       Text(
                         '${rem.formattedTime} • ${rem.slotLabelEn} (${rem.slotLabelSi}) • ${profile.nameEn}',
-                        style: GoogleFonts.notoSansSinhala(
+                        style: AppTheme.sinhalaText(
                           fontSize: 11,
                           color: AppTheme.getTextSecondary(isDark),
                         ),
@@ -1214,7 +1214,7 @@ class _RemindersScreenState extends State<RemindersScreen>
       ),
       child: Text(
         text,
-        style: GoogleFonts.notoSansSinhala(
+        style: AppTheme.sinhalaText(
           fontSize: 10,
           fontWeight: FontWeight.w700,
           color: isDark ? Colors.white.withValues(alpha: 0.92) : color,

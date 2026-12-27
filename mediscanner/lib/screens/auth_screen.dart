@@ -120,7 +120,7 @@ class _AuthScreenState extends State<AuthScreen> {
         content: Text(
           isSi ? result.messageSi : result.messageEn,
           style: (isSi
-                  ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w600)
+                  ? AppTheme.sinhalaText(fontWeight: FontWeight.w600)
                   : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600))
               .copyWith(color: Colors.white, fontSize: 12.5),
         ),
@@ -231,7 +231,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                     ? 'ඖෂධ හඳුනාගැනීමේ සහායක'
                                     : 'Smart Medicine Assistant',
                                 style: (isSi
-                                        ? GoogleFonts.notoSansSinhala(
+                                        ? AppTheme.sinhalaText(
                                             fontWeight: FontWeight.w600)
                                         : GoogleFonts.plusJakartaSans(
                                             fontWeight: FontWeight.w600))
@@ -298,7 +298,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                     : 'Create Your Account')
                                 : (isSi ? 'සාදරයෙන් පිළිගනිමු' : 'Welcome Back'),
                             style: (isSi
-                                    ? GoogleFonts.notoSansSinhala(
+                                    ? AppTheme.sinhalaText(
                                         fontWeight: FontWeight.w800)
                                     : GoogleFonts.plusJakartaSans(
                                         fontWeight: FontWeight.w800))
@@ -317,7 +317,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                     ? 'ඔබේ Medi Scan ගිණුමට පිවිසෙන්න'
                                     : 'Sign in to access your Medi Scan dashboard'),
                             style: (isSi
-                                    ? GoogleFonts.notoSansSinhala(
+                                    ? AppTheme.sinhalaText(
                                         fontWeight: FontWeight.w500)
                                     : GoogleFonts.plusJakartaSans(
                                         fontWeight: FontWeight.w500))
@@ -386,7 +386,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                     child: Text(
                                       _errorMessage!,
                                       style: (isSi
-                                              ? GoogleFonts.notoSansSinhala(
+                                              ? AppTheme.sinhalaText(
                                                   fontWeight: FontWeight.w600)
                                               : GoogleFonts.plusJakartaSans(
                                                   fontWeight: FontWeight.w600))
@@ -437,7 +437,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   ? 'රුධිර වර්ගය (විකල්ප)'
                                   : 'Blood Group (Optional)',
                               style: (isSi
-                                      ? GoogleFonts.notoSansSinhala(
+                                      ? AppTheme.sinhalaText(
                                           fontWeight: FontWeight.w700)
                                       : GoogleFonts.plusJakartaSans(
                                           fontWeight: FontWeight.w700))
@@ -543,7 +543,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                             : 'Create Account')
                                         : (isSi ? 'පිවිසෙන්න' : 'Sign In'),
                                     style: (isSi
-                                            ? GoogleFonts.notoSansSinhala(
+                                            ? AppTheme.sinhalaText(
                                                 fontWeight: FontWeight.w800)
                                             : GoogleFonts.plusJakartaSans(
                                                 fontWeight: FontWeight.w800))
@@ -565,7 +565,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                       : 'New to Medi Scan? Create Account'),
                               textAlign: TextAlign.center,
                               style: (isSi
-                                      ? GoogleFonts.notoSansSinhala(
+                                      ? AppTheme.sinhalaText(
                                           fontWeight: FontWeight.w700)
                                       : GoogleFonts.plusJakartaSans(
                                           fontWeight: FontWeight.w700))
@@ -583,7 +583,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           : '🔒 Your account & health records stay safely stored on your device.',
                       textAlign: TextAlign.center,
                       style: (isSi
-                              ? GoogleFonts.notoSansSinhala()
+                              ? AppTheme.sinhalaText()
                               : GoogleFonts.plusJakartaSans())
                           .copyWith(
                         fontSize: 11,
@@ -621,7 +621,7 @@ class _AuthScreenState extends State<AuthScreen> {
         child: Text(
           label,
           style: (isSi
-                  ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w800)
+                  ? AppTheme.sinhalaText(fontWeight: FontWeight.w800)
                   : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800))
               .copyWith(
             fontSize: 13.5,

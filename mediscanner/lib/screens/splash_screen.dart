@@ -1,3 +1,4 @@
+import '../theme/app_theme.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -361,7 +362,7 @@ class _SplashScreenState extends State<SplashScreen>
                               : 'Smart Medicine & Health Companion',
                           textAlign: TextAlign.center,
                           style: (LanguageService.isSinhala
-                                  ? GoogleFonts.notoSansSinhala(
+                                  ? AppTheme.sinhalaText(
                                       fontSize: 14.5,
                                       fontWeight: FontWeight.w700,
                                     )

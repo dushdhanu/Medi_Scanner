@@ -1,3 +1,4 @@
+import '../theme/app_theme.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -24,9 +25,9 @@ class _InteractionCheckerScreenState extends State<InteractionCheckerScreen> {
     try {
       final picked = await _picker.pickImage(
         source: source,
-        maxWidth: 1400,
-        maxHeight: 1400,
-        imageQuality: 85,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 72,
       );
       if (picked != null) {
         setState(() {
@@ -189,7 +190,7 @@ class _InteractionCheckerScreenState extends State<InteractionCheckerScreen> {
                         const SizedBox(height: 2),
                         Text(
                           'බෙහෙත් වර්ග දෙකක් එකවර ගැනීම ආරක්ෂිතදැයි පරික්ෂා කරන්න.',
-                          style: GoogleFonts.notoSansSinhala(
+                          style: AppTheme.sinhalaText(
                             fontSize: 12,
                             color: isDark ? const Color(0xFF90A1A1) : const Color(0xFF4A5E5E),
                           ),
@@ -280,7 +281,7 @@ class _InteractionCheckerScreenState extends State<InteractionCheckerScreen> {
                     const SizedBox(height: 12),
                     Text(
                       _analysisResult!,
-                      style: (isDark ? GoogleFonts.notoSansSinhala(color: Colors.white) : GoogleFonts.notoSansSinhala(color: const Color(0xFF1E293B)))
+                      style: (isDark ? AppTheme.sinhalaText(color: Colors.white) : AppTheme.sinhalaText(color: const Color(0xFF1E293B)))
                           .copyWith(fontSize: 13.5, height: 1.5),
                     ),
                   ],

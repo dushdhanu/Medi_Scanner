@@ -263,9 +263,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     try {
       final XFile? pickedFile = await _picker.pickImage(
         source: source,
-        maxWidth: 1400,
-        maxHeight: 1400,
-        imageQuality: 80,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 72,
       );
 
       if (pickedFile == null) return;
@@ -336,9 +336,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     try {
       final XFile? file = await _picker.pickImage(
         source: source,
-        maxWidth: 1800,
-        maxHeight: 1800,
-        imageQuality: 90,
+        maxWidth: 1280,
+        maxHeight: 1280,
+        imageQuality: 78,
       );
       if (file == null) return;
 
@@ -431,7 +431,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         ),
                         Text(
                           'වෛද්‍ය බෙහෙත් තිණ්ඩු ස්කෑන් කරන්න',
-                          style: GoogleFonts.notoSansSinhala(
+                          style: AppTheme.sinhalaText(
                             fontSize: 12,
                             color: AppTheme.getPrimary(isDark),
                             fontWeight: FontWeight.w600,
@@ -569,7 +569,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         ),
                         Text(
                           'වර්ණ මාදිලිය තෝරන්න',
-                          style: GoogleFonts.notoSansSinhala(
+                          style: AppTheme.sinhalaText(
                             fontSize: 11.5,
                             color: AppTheme.getPrimary(isDark),
                             fontWeight: FontWeight.w600,
@@ -983,7 +983,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: (isSi
-                                      ? GoogleFonts.notoSansSinhala(
+                                      ? AppTheme.sinhalaText(
                                           fontWeight: FontWeight.w800)
                                       : GoogleFonts.plusJakartaSans(
                                           fontWeight: FontWeight.w800))
@@ -997,7 +997,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: (isSi
-                                      ? GoogleFonts.notoSansSinhala(
+                                      ? AppTheme.sinhalaText(
                                           fontWeight: FontWeight.w600)
                                       : GoogleFonts.plusJakartaSans(
                                           fontWeight: FontWeight.w600))
@@ -1058,7 +1058,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: (isSi
-                                      ? GoogleFonts.notoSansSinhala(
+                                      ? AppTheme.sinhalaText(
                                           fontWeight: FontWeight.w800)
                                       : GoogleFonts.plusJakartaSans(
                                           fontWeight: FontWeight.w800))
@@ -1072,7 +1072,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: (isSi
-                                      ? GoogleFonts.notoSansSinhala(
+                                      ? AppTheme.sinhalaText(
                                           fontWeight: FontWeight.w600)
                                       : GoogleFonts.plusJakartaSans(
                                           fontWeight: FontWeight.w600))
@@ -1162,7 +1162,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: (isSi
-                                      ? GoogleFonts.notoSansSinhala(
+                                      ? AppTheme.sinhalaText(
                                           fontWeight: FontWeight.w800)
                                       : GoogleFonts.plusJakartaSans(
                                           fontWeight: FontWeight.w800))
@@ -1184,7 +1184,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                             child: Text(
                               isSi ? 'හෙළ වෙදකම' : 'AYURVEDA',
                               style: (isSi
-                                      ? GoogleFonts.notoSansSinhala(
+                                      ? AppTheme.sinhalaText(
                                           fontWeight: FontWeight.w800)
                                       : GoogleFonts.plusJakartaSans(
                                           fontWeight: FontWeight.w800))
@@ -1206,7 +1206,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: (isSi
-                                ? GoogleFonts.notoSansSinhala(
+                                ? AppTheme.sinhalaText(
                                     fontWeight: FontWeight.w600)
                                 : GoogleFonts.plusJakartaSans(
                                     fontWeight: FontWeight.w500))
@@ -1244,14 +1244,19 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         Expanded(
           child: Text(
             isSi ? titleSi : titleEn,
-            style: (isSi
-                    ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w800)
-                    : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800))
-                .copyWith(
-              fontSize: 16,
-              color: AppTheme.getTextPrimary(isDark),
-              letterSpacing: -0.3,
-            ),
+            style: isSi
+                ? AppTheme.sinhalaText(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.getTextPrimary(isDark),
+                    height: 1.45,
+                  )
+                : GoogleFonts.plusJakartaSans(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                    color: AppTheme.getTextPrimary(isDark),
+                    letterSpacing: -0.3,
+                  ),
           ),
         ),
         if (trailingText != null && onTrailingTap != null)
@@ -1268,7 +1273,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 Text(
                   trailingText,
                   style: (isSi
-                          ? GoogleFonts.notoSansSinhala(
+                          ? AppTheme.sinhalaText(
                               fontWeight: FontWeight.w700)
                           : GoogleFonts.plusJakartaSans(
                               fontWeight: FontWeight.w700))
@@ -1475,7 +1480,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
     final recent = _savedMedicines.take(6).toList();
     return SizedBox(
-      height: 114,
+      height: 128,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
@@ -1510,7 +1515,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   Widget _buildFamilyProfilesStrip(bool isDark) {
     return SizedBox(
-      height: 62,
+      height: 70,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
@@ -1557,7 +1562,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     ? 'හඳුනාගත හැකි ඖෂධ වර්ග'
                     : 'Supported Medicine Formats',
                 style: (LanguageService.isSinhala
-                        ? GoogleFonts.notoSansSinhala(
+                        ? AppTheme.sinhalaText(
                             fontWeight: FontWeight.w700)
                         : GoogleFonts.plusJakartaSans(
                             fontWeight: FontWeight.w700))
@@ -1591,7 +1596,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     Text(
                       (isSi ? item['si'] : item['en']) as String,
                       style: (isSi
-                              ? GoogleFonts.notoSansSinhala(
+                              ? AppTheme.sinhalaText(
                                   fontWeight: FontWeight.w700)
                               : GoogleFonts.plusJakartaSans(
                                   fontWeight: FontWeight.w700))
@@ -1683,7 +1688,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 Text(
                   LanguageService.isSinhala ? tip['titleSi']! : tip['titleEn']!,
                   style: (LanguageService.isSinhala
-                          ? GoogleFonts.notoSansSinhala(
+                          ? AppTheme.sinhalaText(
                               fontWeight: FontWeight.w800)
                           : GoogleFonts.plusJakartaSans(
                               fontWeight: FontWeight.w800))
@@ -1758,7 +1763,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               Text(
                 _analysisStatus,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.notoSansSinhala(
+                style: AppTheme.sinhalaText(
                   fontSize: 13,
                   color: AppTheme.getTextSecondary(isDark),
                 ),

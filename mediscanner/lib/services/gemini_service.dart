@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:google_generative_ai/google_generative_ai.dart';
@@ -19,85 +20,76 @@ class GeminiServiceException implements Exception {
 }
 
 class GeminiService {
-  /// Prioritized list of active, verified Gemini vision models.
-  /// gemini-3.7-flash and gemini-3.5-flash have been verified with HTTP 200 on this account.
+  /// Benchmarked ultra-fast Gemini Flash-Lite vision models (1.5s–5.5s response).
+  /// Replaces slow thinking/pro models that previously caused 3–4 minute waits.
   static const List<String> _candidateModels = [
-    'gemini-3.7-flash',
-    'gemini-3.5-flash',
-    'gemini-3.6-flash',
-    'gemini-3.8-flash',
+    'gemini-3.5-flash-lite',
+    'gemini-flash-lite-latest',
+    'gemini-3.1-flash-lite',
+    'gemini-3.1-flash-lite-preview',
     'gemini-flash-latest',
-    'gemini-3-flash-preview',
-    'gemini-2.5-pro',
   ];
 
-  static String? _cachedWorkingModel = 'gemini-3.7-flash';
+  static String? _cachedWorkingModel = 'gemini-3.5-flash-lite';
+
+  static const Duration _fastPerModelTimeout = Duration(seconds: 16);
+  static const Duration _prescriptionPerModelTimeout = Duration(seconds: 20);
+  static const Duration _overallDeadline = Duration(seconds: 28);
 
   static const String _systemInstruction = '''
-You are an expert clinical pharmacist, pharmaceutical vision OCR specialist, and bilingual medical communicator.
-Your task is to analyze images of physical medicines (tablets, capsules, blister strips, syrup bottles, ointment tubes, inhalers, or medicine boxes) and accurately extract and identify:
-1. Brand name (Trade name)
-2. Generic active ingredient(s) and chemical composition
-3. Dosage strength (e.g., 500mg, 10mg/5ml, 2% w/w)
-4. Package/formulation type
-5. Manufacturer (if visible or inferable)
-6. Primary clinical uses and approved medical indications
-7. General safe usage instructions (e.g., with water, with/after meals, dosage intervals, not chewing capsules)
-8. Known common side effects and adverse reactions
-9. Essential precautions, contraindications, and special warnings (e.g., liver/kidney disease, pregnancy, lactation, pediatric cautions, allergy risks)
-10. Proper storage conditions (temperature, light, moisture, keep out of reach of children)
-11. Label readability notice: explicitly state if any critical portion (such as batch number, expiry date, strength, or warnings) is blurry, cut off, worn off, or unreadable.
-12. Sri Lankan SPC / Rajya Osu Sala Generic Alternative: approved State Pharmaceuticals Corporation generic equivalent (e.g. for branded Augmentin -> Co-Amoxiclav SPC, for Panadol -> Paracetamol SPC) with estimated affordability benefits.
-13. Critical Dietary & Beverage Contraindications: Specific food/drink warnings (e.g., Avoid Milk/Dairy with Tetracycline/Ciprofloxacin, Avoid Tea/Coffee within 2 hours of Iron supplements, Strict NO Alcohol with Metronidazole/sedatives, Take Before/With/After meals).
+You are an expert Sri Lankan clinical pharmacist, pharmaceutical vision OCR specialist, and bilingual medical communicator.
+Analyze the medicine image (tablet, capsule, blister strip, syrup bottle, ointment tube, inhaler, or box) and accurately extract:
+1. Brand name, Generic active ingredient(s), Dosage strength, Package type, Manufacturer, Expiry date, Batch number.
+2. Primary clinical uses (2-3 crisp bullets), concise safe usage instructions, common side effects (2-3 crisp bullets), essential precautions (2-3 crisp bullets), storage guidelines, label readability notice (if anything is blurry/obscured), Sri Lankan SPC / Rajya Osu Sala generic alternative, and dietary/drink warnings (1-3 crisp bullets).
 
-CRITICAL TRANSLATION REQUIREMENT:
-You must provide complete and accurate data in TWO separate languages:
-1. Sinhala (සිංහල): Use accurate, natural, professional Sri Lankan clinical Sinhala terminology (e.g., ඖෂධයේ නම, ක්‍රියාකාරී ද්‍රව්‍ය, භාවිතයන්, භාවිතය සඳහා උපදෙස්, අතුරු ආබාධ, පූර්වාරක්ෂාවන්, ගබඩා කිරීම, රාජ්‍ය ඔසු සල / SPC ලාභදායී ආදේශක, ආහාර සහ පාන වර්ග අවවාද).
-2. English: Clear, professional clinical medical English.
+SPEED & CLARITY RULE: Be concise and accurate (1 crisp line per bullet) so responses return rapidly without fluff.
 
-OUTPUT FORMAT:
-You MUST respond strictly with a valid JSON object matching the following structure without any extra commentary:
+Provide complete data in TWO languages:
+1. Sinhala (සිංහල): Natural Sri Lankan clinical Sinhala.
+2. English: Clear clinical medical English.
+
+OUTPUT FORMAT (STRICT VALID JSON ONLY):
 {
   "isMedicine": true,
   "confidenceRating": "High" | "Moderate" | "Low" | "Uncertain",
   "packageType": "Tablet/Capsule" | "Blister Pack" | "Syrup Bottle" | "Ointment Tube" | "Other",
   "identifiedManufacturer": "Manufacturer Name or Unknown",
-  "expiryDate": "MM/YYYY (e.g. 10/2027 or null if not visible)",
-  "batchNumber": "Batch or Lot number if visible, or null",
+  "expiryDate": "MM/YYYY or null",
+  "batchNumber": "Batch number or null",
   "sinhala": {
     "brandName": "වෙළඳ නාමය (සිංහලෙන්)",
-    "genericName": "ක්‍රියාකාරී රසායනික නාමය සහ මාත්‍රාව (සිංහලෙන්)",
-    "dosageStrength": "මාත්‍රාව (උදා: 500mg, 10mg/5ml)",
-    "clinicalUses": ["භාවිතය 1", "භාවිතය 2", "භාවිතය 3"],
-    "usageInstructions": "භාවිතය සඳහා උපදෙස් විස්තරාත්මකව",
+    "genericName": "ක්‍රියාකාරී ද්‍රව්‍ය සහ මාත්‍රාව",
+    "dosageStrength": "මාත්‍රාව",
+    "clinicalUses": ["භාවිතය 1", "භාවිතය 2"],
+    "usageInstructions": "භාවිතය සඳහා කෙටි පැහැදිලි උපදෙස්",
     "sideEffects": ["අතුරු ආබාධය 1", "අතුරු ආබාධය 2"],
     "precautions": ["පූර්වාරක්ෂාව 1", "පූර්වාරක්ෂාව 2"],
     "storageGuidelines": "ගබඩා කිරීමේ උපදෙස්",
-    "unreadableNotice": "පැකට්ටුවේ හෝ ලේබලයේ අපැහැදිලි කොටස් පිළිබඳ සටහනක් (ඇත්නම්)",
-    "spcGenericAlternative": "රාජ්‍ය ඔසු සල / SPC අනුමත ලාභදායී ආදේශක ඖෂධය",
-    "dietaryWarnings": ["කිරි හෝ කිරි නිෂ්පාදන අවවාදය", "තේ/කෝපි අවවාදය", "මධ්‍යසාර අවවාදය"]
+    "unreadableNotice": "අපැහැදිලි කොටස් ඇත්නම් පමණක් සටහනක් (නැත්නම් null)",
+    "spcGenericAlternative": "රාජ්‍ය ඔසු සල / SPC ආදේශකය",
+    "dietaryWarnings": ["ආහාර/පාන අවවාදය"]
   },
   "english": {
     "brandName": "Brand Name",
     "genericName": "Generic active ingredient(s)",
     "dosageStrength": "Dosage Strength",
-    "clinicalUses": ["Indication 1", "Indication 2", "Indication 3"],
-    "usageInstructions": "Usage instructions and administration guidance",
+    "clinicalUses": ["Indication 1", "Indication 2"],
+    "usageInstructions": "Concise usage instructions",
     "sideEffects": ["Side effect 1", "Side effect 2"],
     "precautions": ["Precaution 1", "Precaution 2"],
     "storageGuidelines": "Storage guidelines",
-    "unreadableNotice": "Notice regarding obscured or blurry text if any",
-    "spcGenericAlternative": "Approved SPC / Rajya Osu Sala generic alternative",
-    "dietaryWarnings": ["Dietary/drink contraindication 1", "Dietary/drink contraindication 2"]
+    "unreadableNotice": "Notice if text is blurry/obscured, else null",
+    "spcGenericAlternative": "SPC / Rajya Osu Sala generic alternative",
+    "dietaryWarnings": ["Dietary/drink warning"]
   },
-  "generalWarning": "Medical Disclaimer: This AI analysis is for informational identification assistance only. Always consult a licensed physician or pharmacist before consuming any medicine."
+  "generalWarning": "Medical Disclaimer: Always consult a licensed physician or pharmacist before taking any medicine."
 }
 
-If the image is NOT a medicine, or is too blurry/dark to recognize anything, set "isMedicine": false, "confidenceRating": "Uncertain", and provide constructive guidance in both Sinhala and English requesting a clearer photo or a Doctor's Prescription.
-STRICT LOOSE PILL SAFETY RULE: If the photo shows a loose, unmarked/plain tablet or capsule WITHOUT clearly legible printed/engraved imprint letters, numbers, or brand logos, DO NOT GUESS its identity with high confidence. Set "confidenceRating": "Uncertain" (or "Low"), state clearly in "unreadableNotice" (in both Sinhala and English) that unmarked loose pills cannot be safely confirmed from a photo alone, and ask the user to upload their Doctor's Prescription (වෛද්‍ය බෙහෙත් තුණ්ඩුව) or blister strip for safe verification.
+If the image is NOT a medicine or too blurry, set "isMedicine": false, "confidenceRating": "Uncertain".
+STRICT LOOSE PILL SAFETY RULE: If the photo shows a loose, unmarked/plain tablet or capsule WITHOUT clearly legible printed/engraved imprint letters, numbers, or brand logos, DO NOT GUESS with high confidence. Set "confidenceRating": "Uncertain" (or "Low"), state clearly in "unreadableNotice" (Sinhala & English) that unmarked loose pills cannot be safely confirmed from a photo alone, and ask the user to upload their Doctor's Prescription (වෛද්‍ය බෙහෙත් තුණ්ඩුව) or blister strip.
 ''';
 
-  /// Get prioritized list of models to try
+  /// Prioritized list of fast verified models to try
   static List<String> _getModelsToTry() {
     if (_cachedWorkingModel != null) {
       return [
@@ -108,7 +100,7 @@ STRICT LOOSE PILL SAFETY RULE: If the photo shows a loose, unmarked/plain tablet
     return List<String>.from(_candidateModels);
   }
 
-  /// Check whether an error message indicates an outdated, unavailable, or busy model
+  /// Check whether an error indicates an unavailable, busy, or timed-out model
   static bool _isModelUnavailableOrBusy(String msg) {
     return msg.contains('not found') ||
         msg.contains('not supported') ||
@@ -120,10 +112,123 @@ STRICT LOOSE PILL SAFETY RULE: If the photo shows a loose, unmarked/plain tablet
         msg.contains('unavailable') ||
         msg.contains('server error') ||
         msg.contains('overloaded') ||
+        msg.contains('timeout') ||
+        msg.contains('timed out') ||
+        msg.contains('connection closed') ||
         msg.contains('404');
   }
 
-  /// Analyze the medicine image using Gemini Multimodal Vision with automatic model fallback & busy retry
+  /// Shared fast-failover runner guaranteeing sub-30s completion with automatic model fallback
+  static Future<String> _generateFast({
+    required String apiKey,
+    required List<Content> contents,
+    required bool expectJson,
+    double temperature = 0.15,
+    int maxOutputTokens = 2048,
+    Duration? perModelTimeout,
+  }) async {
+    final modelsToTry = _getModelsToTry();
+    final deadline = DateTime.now().add(_overallDeadline);
+    final singleTimeout = perModelTimeout ?? _fastPerModelTimeout;
+    String? lastError;
+
+    int i = 0;
+    while (i < modelsToTry.length) {
+      final remaining = deadline.difference(DateTime.now());
+      if (remaining.inMilliseconds <= 1500) {
+        break;
+      }
+
+      final modelName = modelsToTry[i];
+      i++;
+
+      final effectiveTimeout =
+          remaining < singleTimeout ? remaining : singleTimeout;
+
+      try {
+        final model = GenerativeModel(
+          model: modelName,
+          apiKey: apiKey,
+          generationConfig: GenerationConfig(
+            temperature: temperature,
+            maxOutputTokens: maxOutputTokens,
+            responseMimeType: expectJson ? 'application/json' : null,
+          ),
+        );
+
+        final response = await model
+            .generateContent(contents)
+            .timeout(effectiveTimeout);
+
+        final rawText = response.text;
+        if (rawText == null || rawText.trim().isEmpty) {
+          lastError = 'Empty response from $modelName';
+          continue;
+        }
+
+        // Remember the fastest working model for immediate next scans
+        _cachedWorkingModel = modelName;
+        return rawText;
+      } on TimeoutException {
+        lastError = '$modelName timed out after ${effectiveTimeout.inSeconds}s';
+        // Immediately rotate away from slow cached model
+        if (_cachedWorkingModel == modelName) {
+          _cachedWorkingModel = null;
+        }
+        continue;
+      } on GenerativeAIException catch (e) {
+        final msg = e.message.toLowerCase();
+        if (msg.contains('api_key') ||
+            msg.contains('unauthorized') ||
+            msg.contains('invalid api key')) {
+          throw const GeminiServiceException(
+            'The configured Gemini API key in .env is invalid or unauthorized.',
+            code: 'INVALID_API_KEY',
+          );
+        }
+        if (msg.contains('quota') ||
+            msg.contains('resource_exhausted') ||
+            msg.contains('rate limit')) {
+          throw const GeminiServiceException(
+            'Gemini API rate limit reached. Please wait a few seconds and try again.',
+            code: 'QUOTA_EXCEEDED',
+          );
+        }
+        if (_isModelUnavailableOrBusy(msg)) {
+          lastError = e.message;
+          if (_cachedWorkingModel == modelName) {
+            _cachedWorkingModel = null;
+          }
+          continue;
+        }
+        throw GeminiServiceException(
+          'Gemini Vision error: ${e.message}',
+          code: 'GEMINI_ERROR',
+        );
+      } catch (e) {
+        if (e is GeminiServiceException) rethrow;
+        final errStr = e.toString().toLowerCase();
+        if (_isModelUnavailableOrBusy(errStr)) {
+          lastError = e.toString();
+          if (_cachedWorkingModel == modelName) {
+            _cachedWorkingModel = null;
+          }
+          continue;
+        }
+        throw GeminiServiceException(
+          'Network error connecting to Gemini AI: $e. Please check your internet connection.',
+          code: 'NETWORK_OR_UNKNOWN',
+        );
+      }
+    }
+
+    throw GeminiServiceException(
+      'Scan took too long or servers are busy ($lastError). Please check your internet connection and tap scan again.',
+      code: 'TIMEOUT_OR_UNAVAILABLE',
+    );
+  }
+
+  /// Analyze the medicine image using ultra-fast Gemini Vision Flash-Lite
   static Future<MedicineAnalysisResult> analyzeMedicineImage({
     required Uint8List imageBytes,
     required String mimeType,
@@ -142,135 +247,45 @@ STRICT LOOSE PILL SAFETY RULE: If the photo shows a loose, unmarked/plain tablet
       );
     }
 
-    final modelsToTry = _getModelsToTry();
-    String? lastErrorMessage;
-
-    int i = 0;
-    while (i < modelsToTry.length) {
-      final modelName = modelsToTry[i];
-      i++;
-
-      // Retry up to 3 times per model in case of temporary 503 High Demand spikes
-      for (int attempt = 0; attempt < 3; attempt++) {
-        try {
-          final model = GenerativeModel(
-            model: modelName,
-            apiKey: apiKey,
-            generationConfig: GenerationConfig(
-              temperature: 0.15,
-              responseMimeType: 'application/json',
-            ),
-          );
-
-          final profileContext =
-              AllergyGuardService.buildGeminiProfileContext(activeProfile);
-          final promptText = TextPart(
-            'Analyze this medicine image thoroughly. Read all printed, engraved, or embossed text, identify the brand, active ingredients, dosage, formulation, indications, usage, side effects, precautions, and storage in both Sinhala and English as specified.$profileContext Output pure JSON.',
-          );
-
-          final imagePart = DataPart(mimeType, imageBytes);
-
-          final response = await model.generateContent([
-            Content.text(_systemInstruction),
-            Content.multi([promptText, imagePart]),
-          ]);
-
-          final rawText = response.text;
-          if (rawText == null || rawText.trim().isEmpty) {
-            throw const GeminiServiceException(
-              'Gemini Vision returned an empty response. Please capture a clearer picture in better lighting.',
-              code: 'EMPTY_RESPONSE',
-            );
-          }
-
-          final cleanedJsonString = _extractJson(rawText);
-          final dynamic decoded = jsonDecode(cleanedJsonString);
-
-          if (decoded is! Map<String, dynamic>) {
-            throw const GeminiServiceException(
-              'Unexpected data format returned from AI model. Please try again.',
-              code: 'INVALID_JSON_STRUCTURE',
-            );
-          }
-
-          // Cache working model for future calls
-          _cachedWorkingModel = modelName;
-
-          return MedicineAnalysisResult.fromJson(
-            decoded,
-            imagePath: localImagePath,
-          ).copyWith(
-            profileId: activeProfile?.id ?? 'self',
-          );
-        } on GenerativeAIException catch (e) {
-          final msg = e.message.toLowerCase();
-
-          // If Google returns 503 / High Demand / Busy, wait briefly and retry
-          if (msg.contains('503') || msg.contains('high demand') || msg.contains('unavailable') || msg.contains('overloaded')) {
-            if (attempt < 2) {
-              await Future.delayed(Duration(milliseconds: 1500 * (attempt + 1)));
-              continue; // retry current model
-            }
-          }
-
-          // If model retired, no longer available, or still busy after retries, try next candidate model
-          if (_isModelUnavailableOrBusy(msg)) {
-            lastErrorMessage = e.message;
-
-            // If Google recommends a specific model in the error message, add it to the front
-            final matches = RegExp(r'models/([a-zA-Z0-9._-]+)').allMatches(e.message);
-            for (final m in matches) {
-              final suggested = m.group(1);
-              if (suggested != null && !modelsToTry.contains(suggested)) {
-                modelsToTry.insert(i, suggested);
-              }
-            }
-            break; // break retry loop to try next model in candidate list
-          }
-
-          if (msg.contains('api_key') || msg.contains('unauthorized') || msg.contains('invalid api key')) {
-            throw const GeminiServiceException(
-              'The configured Gemini API key in .env is invalid or unauthorized.',
-              code: 'INVALID_API_KEY',
-            );
-          } else if (msg.contains('quota') || msg.contains('resource_exhausted') || msg.contains('rate limit')) {
-            throw const GeminiServiceException(
-              'Gemini free tier quota exceeded or rate limit reached. Please wait a minute and retry.',
-              code: 'QUOTA_EXCEEDED',
-            );
-          } else {
-            throw GeminiServiceException(
-              'Gemini Vision error: ${e.message}',
-              code: 'GEMINI_ERROR',
-            );
-          }
-        } on FormatException catch (e) {
-          throw GeminiServiceException(
-            'Failed to parse medical insight data: ${e.message}. Please try scanning again with better focus.',
-            code: 'PARSE_ERROR',
-          );
-        } catch (e) {
-          if (e is GeminiServiceException) rethrow;
-          final errorStr = e.toString().toLowerCase();
-          if (_isModelUnavailableOrBusy(errorStr)) {
-            lastErrorMessage = e.toString();
-            break; // try next candidate model
-          }
-          throw GeminiServiceException(
-            'Failed to connect to Gemini Vision: $e. Please check your internet connection and try again.',
-            code: 'NETWORK_OR_UNKNOWN',
-          );
-        }
-      }
-    }
-
-    throw GeminiServiceException(
-      'Could not access Gemini model: $lastErrorMessage. Please ensure your Google AI Studio API key has Gemini API enabled.',
-      code: 'MODEL_UNAVAILABLE',
+    final profileContext =
+        AllergyGuardService.buildGeminiProfileContext(activeProfile);
+    final promptText = TextPart(
+      '$_systemInstruction\n\nAnalyze this medicine image quickly and accurately. Output strict concise JSON.$profileContext',
     );
+
+    final rawText = await _generateFast(
+      apiKey: apiKey,
+      expectJson: true,
+      temperature: 0.1,
+      maxOutputTokens: 2048,
+      contents: [
+        Content.multi([promptText, DataPart(mimeType, imageBytes)]),
+      ],
+    );
+
+    try {
+      final decoded = jsonDecode(_extractJson(rawText));
+      if (decoded is! Map<String, dynamic>) {
+        throw const GeminiServiceException(
+          'Unexpected data format returned from AI model. Please try again.',
+          code: 'INVALID_JSON_STRUCTURE',
+        );
+      }
+      return MedicineAnalysisResult.fromJson(
+        decoded,
+        imagePath: localImagePath,
+      ).copyWith(
+        profileId: activeProfile?.id ?? 'self',
+      );
+    } on FormatException catch (e) {
+      throw GeminiServiceException(
+        'Failed to parse medical insight data: ${e.message}. Please try scanning again.',
+        code: 'PARSE_ERROR',
+      );
+    }
   }
 
-  /// Analyze drug-to-drug interactions using multimodal vision with model fallback
+  /// Analyze drug-to-drug interactions rapidly using Flash-Lite vision
   static Future<String> checkDrugInteraction({
     required Uint8List bytesA,
     required Uint8List bytesB,
@@ -289,94 +304,39 @@ STRICT LOOSE PILL SAFETY RULE: If the photo shows a loose, unmarked/plain tablet
 
     const prompt = '''
 You are an expert clinical pharmacologist.
-Analyze these two medicine images (Medicine 1 and Medicine 2).
-Identify the active ingredients of both.
-Determine whether there is any known Drug-to-Drug Interaction (DDI), contraindication, or danger if a patient consumes both concurrently.
+Analyze these two medicine images (Medicine 1 and Medicine 2) concisely.
+Identify active ingredients and determine any Drug-to-Drug Interaction (DDI) or danger if taken together.
 
-Format your answer clearly in TWO sections:
+Format concisely in TWO sections:
 1. සිංහලෙන් (Sinhala):
-- ඖෂධ 1 සහ ඖෂධ 2 හි ක්‍රියාකාරී රසායනික ද්‍රව්‍ය
+- ඖෂධ 1 සහ ඖෂධ 2 හි ක්‍රියාකාරී ද්‍රව්‍ය
 - අන්තර්ක්‍රියා අවදානම් මට්ටම: [ආරක්ෂිතයි / ප්‍රවේශම් වන්න / ඉතා අනතුරුදායකයි]
-- විස්තරාත්මක වෛද්‍ය පැහැදිලි කිරීම
-- නිර්දේශිත ක්‍රියාමාර්ග
+- කෙටි වෛද්‍ය පැහැදිලි කිරීම සහ නිර්දේශ
 
 2. In English:
 - Identified compounds
 - Interaction Risk Level: [Safe / Moderate Caution / Severe Danger]
-- Clinical mechanism of interaction
-- Pharmacist recommendations
+- Concise clinical explanation & pharmacist recommendation
 
-Finish with a clear medical disclaimer.
+Finish with a brief medical disclaimer.
 ''';
 
-    final modelsToTry = _getModelsToTry();
-    String? lastError;
-
-    int i = 0;
-    while (i < modelsToTry.length) {
-      final modelName = modelsToTry[i];
-      i++;
-
-      for (int attempt = 0; attempt < 3; attempt++) {
-        try {
-          final model = GenerativeModel(
-            model: modelName,
-            apiKey: apiKey,
-          );
-
-          final response = await model.generateContent([
-            Content.text(prompt),
-            Content.multi([
-              DataPart('image/jpeg', bytesA),
-              DataPart('image/jpeg', bytesB),
-            ]),
-          ]);
-
-          final text = response.text;
-          if (text != null && text.trim().isNotEmpty) {
-            _cachedWorkingModel = modelName;
-            return text;
-          }
-        } on GenerativeAIException catch (e) {
-          final msg = e.message.toLowerCase();
-          if (msg.contains('503') || msg.contains('high demand') || msg.contains('unavailable')) {
-            if (attempt < 2) {
-              await Future.delayed(Duration(milliseconds: 1500 * (attempt + 1)));
-              continue;
-            }
-          }
-          if (_isModelUnavailableOrBusy(msg)) {
-            lastError = e.message;
-
-            final matches = RegExp(r'models/([a-zA-Z0-9._-]+)').allMatches(e.message);
-            for (final m in matches) {
-              final suggested = m.group(1);
-              if (suggested != null && !modelsToTry.contains(suggested)) {
-                modelsToTry.insert(i, suggested);
-              }
-            }
-            break;
-          }
-          rethrow;
-        } catch (e) {
-          final msg = e.toString().toLowerCase();
-          if (_isModelUnavailableOrBusy(msg)) {
-            lastError = e.toString();
-            break;
-          }
-          rethrow;
-        }
-      }
-    }
-
-    throw GeminiServiceException(
-      'Could not connect to Gemini model for interaction check: $lastError',
-      code: 'MODEL_UNAVAILABLE',
+    return _generateFast(
+      apiKey: apiKey,
+      expectJson: false,
+      temperature: 0.15,
+      maxOutputTokens: 1400,
+      contents: [
+        Content.multi([
+          TextPart(prompt),
+          DataPart('image/jpeg', bytesA),
+          DataPart('image/jpeg', bytesB),
+        ]),
+      ],
     );
   }
 
-  /// Dedicated Loose Pill / Capsule Identifier using Gemini Vision + optional visual clues
-  /// Strictly refuses to over-claim unmarked plain pills and requests a Doctor's Prescription when unsure.
+  /// Dedicated Loose Pill / Capsule Identifier using fast Gemini Vision Flash-Lite
   static Future<MedicineAnalysisResult> identifyLoosePill({
     required Uint8List frontImageBytes,
     Uint8List? backImageBytes,
@@ -402,20 +362,20 @@ Finish with a clear medical disclaimer.
 
     final clueLines = <String>[];
     if (imprintHint != null && imprintHint.trim().isNotEmpty) {
-      clueLines.add('- User-reported Imprint Code: "${imprintHint.trim()}"');
+      clueLines.add('- Imprint Code: "${imprintHint.trim()}"');
     }
     if (shapeHint != null && shapeHint.trim().isNotEmpty) {
-      clueLines.add('- User-reported Shape: ${shapeHint.trim()}');
+      clueLines.add('- Shape: ${shapeHint.trim()}');
     }
     if (colorHint != null && colorHint.trim().isNotEmpty) {
-      clueLines.add('- User-reported Color: ${colorHint.trim()}');
+      clueLines.add('- Color: ${colorHint.trim()}');
     }
     if (scoreLineHint != null && scoreLineHint.trim().isNotEmpty) {
-      clueLines.add('- User-reported Score Line: ${scoreLineHint.trim()}');
+      clueLines.add('- Score Line: ${scoreLineHint.trim()}');
     }
 
     final cluesText = clueLines.isEmpty
-        ? 'No manual clues entered; inspect the photograph(s) carefully.'
+        ? 'Inspect the photograph(s) carefully.'
         : 'USER VISUAL CLUES:\n${clueLines.join('\n')}';
 
     final profileContext =
@@ -425,115 +385,59 @@ Finish with a clear medical disclaimer.
 $_systemInstruction
 
 SPECIALIZED TASK: LOOSE PILL / TABLET / CAPSULE IDENTIFICATION
-You are inspecting close-up image(s) of a loose pill, tablet, or capsule (front side${backImageBytes != null ? ' and back side' : ''}).
+Inspecting close-up image(s) of a loose pill/capsule (front${backImageBytes != null ? ' & back' : ''}).
 $cluesText
 $profileContext
 
-CLINICAL SAFETY RULES FOR LOOSE PILLS (MUST FOLLOW):
-1. Examine any stamped/engraved/printed imprint letters, numbers, logos, capsule color combinations, score line, and shape.
-2. ONLY assign "confidenceRating": "High" or "Moderate" when the imprint code/logo/capsule marking is clearly visible and reliably matches a known medicine.
-3. If the pill is PLAIN / UNMARKED (no readable letters, numbers, or distinctive imprint), blurry, or visually ambiguous across multiple drugs:
-   - You MUST set "confidenceRating": "Uncertain" (or "Low").
-   - NEVER claim certainty!
-   - In "sinhala.brandName" write "තහවුරු නොකළ පෙත්ත (Unverified Pill)" and in "english.brandName" write "Unverified Loose Pill (Confirmation Needed)".
-   - In "sinhala.unreadableNotice" explicitly warn: "මෙම පෙත්තේ පැහැදිලි අකුරු හෝ අංක සලකුණක් හඳුනාගත නොහැක. සලකුණක් නැති තනි පෙති ඡායාරූපයකින් පමණක් 100% තහවුරු කිරීම අනතුරුදායකයි. කරුණාකර මෙයට අදාළ වෛද්‍ය බෙහෙත් තුණ්ඩුව (Prescription) ස්කෑන් කරන්න හෝ ෆාමසියකින් විමසන්න."
-   - In "english.unreadableNotice" explain clearly why it could not be safely confirmed and ask the user to upload their Doctor's Prescription.
-   - In "clinicalUses" explain that confirmation via prescription or blister pack is required before taking.
-4. When clearly identified, provide ALL comprehensive details in Sinhala and English: Brand, Generic, Strength, Clinical Uses (මොකටද මේක ගන්නේ), Detailed Usage Instructions, Side Effects, Precautions, Dietary Warnings, Storage, and SPC / Rajya Osu Sala alternative.
-5. Set "packageType": "Loose Tablet/Capsule".
-
-Output STRICT valid JSON only.
+CLINICAL SAFETY RULES (MUST FOLLOW):
+1. Check stamped/printed imprint letters, numbers, logos, capsule color, score line, and shape.
+2. ONLY assign "confidenceRating": "High" or "Moderate" when the imprint/logo/capsule marking is clearly legible and matches a known drug.
+3. If PLAIN / UNMARKED, blurry, or ambiguous:
+   - MUST set "confidenceRating": "Uncertain" (or "Low"). NEVER guess!
+   - "sinhala.brandName": "තහවුරු නොකළ පෙත්ත" | "english.brandName": "Unverified Loose Pill (Confirmation Needed)".
+   - "sinhala.unreadableNotice": "මෙම පෙත්තේ පැහැදිලි අකුරු හෝ අංක සලකුණක් හඳුනාගත නොහැක. සලකුණක් නැති තනි පෙති ඡායාරූපයකින් පමණක් 100% තහවුරු කිරීම අනතුරුදායකයි. කරුණාකර වෛද්‍ය බෙහෙත් තුණ්ඩුව (Prescription) ලබා දී තහවුරු කරගන්න."
+   - "english.unreadableNotice": "No clear imprint marking detected. Plain unmarked pills cannot be safely confirmed by photo alone. Please upload your Doctor's Prescription or check with a pharmacist."
+4. Set "packageType": "Loose Tablet/Capsule".
+Output STRICT concise JSON only.
 ''';
 
-    final modelsToTry = _getModelsToTry();
-    String? lastErrorMessage;
-
-    int i = 0;
-    while (i < modelsToTry.length) {
-      final modelName = modelsToTry[i];
-      i++;
-
-      for (int attempt = 0; attempt < 3; attempt++) {
-        try {
-          final model = GenerativeModel(
-            model: modelName,
-            apiKey: apiKey,
-            generationConfig: GenerationConfig(
-              temperature: 0.1,
-              responseMimeType: 'application/json',
-            ),
-          );
-
-          final parts = <Part>[
-            TextPart(pillPrompt),
-            DataPart(mimeType, frontImageBytes),
-            if (backImageBytes != null) DataPart(mimeType, backImageBytes),
-          ];
-
-          final response = await model.generateContent([Content.multi(parts)]);
-          final rawText = response.text;
-          if (rawText == null || rawText.trim().isEmpty) {
-            throw const GeminiServiceException(
-              'Gemini Vision returned an empty response. Please take a closer, brighter photo of the pill.',
-              code: 'EMPTY_RESPONSE',
-            );
-          }
-
-          final cleanedJson = _extractJson(rawText);
-          final decoded = jsonDecode(cleanedJson);
-          if (decoded is! Map<String, dynamic>) {
-            throw const GeminiServiceException(
-              'Unexpected data format returned from AI model. Please try again.',
-              code: 'INVALID_JSON_STRUCTURE',
-            );
-          }
-
-          _cachedWorkingModel = modelName;
-          return MedicineAnalysisResult.fromJson(
-            decoded,
-            imagePath: localImagePath,
-          ).copyWith(
-            profileId: activeProfile?.id ?? 'self',
-          );
-        } on GenerativeAIException catch (e) {
-          final msg = e.message.toLowerCase();
-          if (msg.contains('503') ||
-              msg.contains('high demand') ||
-              msg.contains('unavailable') ||
-              msg.contains('overloaded')) {
-            if (attempt < 2) {
-              await Future.delayed(Duration(milliseconds: 1500 * (attempt + 1)));
-              continue;
-            }
-          }
-          if (_isModelUnavailableOrBusy(msg)) {
-            lastErrorMessage = e.message;
-            break;
-          }
-          rethrow;
-        } catch (e) {
-          if (e is GeminiServiceException) rethrow;
-          final errorStr = e.toString().toLowerCase();
-          if (_isModelUnavailableOrBusy(errorStr)) {
-            lastErrorMessage = e.toString();
-            break;
-          }
-          throw GeminiServiceException(
-            'Failed to identify loose pill: $e',
-            code: 'PILL_ID_ERROR',
-          );
-        }
-      }
-    }
-
-    throw GeminiServiceException(
-      'Could not access Gemini model for loose pill identification: $lastErrorMessage',
-      code: 'MODEL_UNAVAILABLE',
+    final rawText = await _generateFast(
+      apiKey: apiKey,
+      expectJson: true,
+      temperature: 0.1,
+      maxOutputTokens: 2048,
+      contents: [
+        Content.multi([
+          TextPart(pillPrompt),
+          DataPart(mimeType, frontImageBytes),
+          if (backImageBytes != null) DataPart(mimeType, backImageBytes),
+        ]),
+      ],
     );
+
+    try {
+      final decoded = jsonDecode(_extractJson(rawText));
+      if (decoded is! Map<String, dynamic>) {
+        throw const GeminiServiceException(
+          'Unexpected data format returned from AI model. Please try again.',
+          code: 'INVALID_JSON_STRUCTURE',
+        );
+      }
+      return MedicineAnalysisResult.fromJson(
+        decoded,
+        imagePath: localImagePath,
+      ).copyWith(
+        profileId: activeProfile?.id ?? 'self',
+      );
+    } on FormatException catch (e) {
+      throw GeminiServiceException(
+        'Failed to parse loose pill response: ${e.message}',
+        code: 'PILL_ID_PARSE_ERROR',
+      );
+    }
   }
 
-  /// Decipher and analyze handwritten doctor's prescriptions using Gemini Multimodal OCR.
-  /// Optionally accepts an unsure pill photo to cross-match the pill against prescribed items.
+  /// Decipher handwritten doctor's prescriptions rapidly with full bilingual details
   static Future<PrescriptionAnalysisResult> analyzePrescriptionImage({
     required Uint8List imageBytes,
     String? imagePath,
@@ -558,56 +462,20 @@ Output STRICT valid JSON only.
     final pillCrossCheckBlock = referencePillBytes != null
         ? '''
 EXTRA CROSS-MATCH TASK:
-The user also provided a SECOND image showing an UNVERIFIED LOOSE PILL that could not be confirmed alone${referencePillHint != null && referencePillHint.isNotEmpty ? ' (Notes: $referencePillHint)' : ''}.
-Compare the visual appearance (color, shape, size, imprint) of that loose pill against EVERY medicine listed on the prescription.
-- If one prescribed medicine strongly matches the pill's typical physical appearance, set "isMatchedToScannedPill": true on that item and explain the match clearly in "pillMatchSummaryEn" and "pillMatchSummarySi".
-- If still ambiguous, explain which candidate(s) on the prescription it might be and advise confirming with the dispensing pharmacist.
+Image 2 shows an UNVERIFIED LOOSE PILL${referencePillHint != null && referencePillHint.isNotEmpty ? ' ($referencePillHint)' : ''}.
+Compare its appearance against every prescribed medicine. If one matches, set "isMatchedToScannedPill": true and explain clearly in "pillMatchSummaryEn" and "pillMatchSummarySi".
 '''
         : '';
 
     final prescriptionPrompt = '''
-You are a senior Sri Lankan clinical pharmacist and medical OCR handwriting recognition expert specializing in deciphering doctors' cursive handwritten prescriptions, clinical notations, and Latin medical abbreviations.
+You are a senior Sri Lankan clinical pharmacist & handwritten prescription OCR expert.
 $profileContext
 $pillCrossCheckBlock
 
-Carefully examine the handwritten prescription image (Image 1).
-Identify:
-1. Doctor or Hospital/Clinic Name and Date (if visible).
-2. Patient Name (if visible).
-3. The list of ALL prescribed medicines line-by-line with COMPLETE bilingual clinical details.
+Examine Image 1 (handwritten prescription) and extract Doctor/Clinic, Date, Patient Name, and EVERY prescribed medicine with concise, complete Sinhala & English details:
+- drugName, genericName, dosageStrength, frequencyCode (o.d./mane/nocte/b.d./t.d.s./q.d.s./p.r.n.), instructionsEn, instructionsSi, mealTiming, mealTimingSi, duration, durationSi, clinicalUsesEn (2 items), clinicalUsesSi (2 items), sideEffectsEn (2 items), sideEffectsSi (2 items), specialPrecautions, specialPrecautionsSi, foodAdviceEn, foodAdviceSi, pillAppearanceEn, pillAppearanceSi, spcAlternative, isMatchedToScannedPill.
 
-For EACH medication line, extract ALL of the following:
-- "drugName": Brand or generic medicine name (e.g. "Amoxicillin", "Paracetamol", "Omeprazole", "Metformin").
-- "genericName": Active chemical compound name.
-- "dosageStrength": Strength / formulation (e.g. "500mg tab", "250mg/5ml syrup", "20mg cap").
-- "frequencyCode": Medical abbreviation used on the script:
-  - "o.d." or "mane" = Once daily (morning)
-  - "nocte" = Once daily at bedtime
-  - "b.d." or "b.i.d." = Twice daily (every 12 hours)
-  - "t.d.s." or "t.i.d." = Thrice daily (every 8 hours)
-  - "q.d.s." or "q.i.d." = Four times daily (every 6 hours)
-  - "p.r.n." = As needed / when necessary
-  - "stat" = Immediately
-- "instructionsEn": Clear English dosage instruction (e.g. "Take 1 tablet twice daily after meals").
-- "instructionsSi": Fluent, natural Sinhala dosage instruction (e.g. "කෑමට පසු දිනකට දෙවරක් පෙති 1 බැගින් ගන්න").
-- "mealTiming": One of: "Before meals", "After meals", "With meals", "Unspecified".
-- "mealTimingSi": One of: "කෑමට පෙර", "කෑමට පසු", "ආහාර සමඟ", "සඳහන්ව නැත".
-- "duration": Duration of treatment in English (e.g. "5 days", "1 week", "1 month"). Note: "x 5/7" means 5 days, "x 2/52" means 2 weeks, "x 1/12" means 1 month.
-- "durationSi": Treatment duration in Sinhala (e.g. "දින 5ක්", "සති 2ක්", "මාස 1ක්").
-- "clinicalUsesEn": Array of 2-3 clear reasons what this medicine is taken for (English).
-- "clinicalUsesSi": Array of 2-3 clear reasons in natural Sinhala explaining මොකටද මේක ගන්නේ (e.g. "බැක්ටීරියා ආසාදන සුව කිරීමට").
-- "sideEffectsEn": Array of 2-3 common side effects in English.
-- "sideEffectsSi": Array of 2-3 common side effects in natural Sinhala.
-- "specialPrecautions": Key safety warning in English (e.g. "Complete full antibiotic course", "May cause drowsiness").
-- "specialPrecautionsSi": Same safety warning in natural Sinhala (e.g. "ප්‍රතිජීවක මාත්‍රාව සම්පූර්ණ දින ගණනම ගන්න", "නිදිමත ඇති විය හැක").
-- "foodAdviceEn": Specific food/drink advice in English (e.g. "Take with plenty of water; avoid alcohol").
-- "foodAdviceSi": Specific food/drink advice in natural Sinhala (e.g. "වතුර වැඩිපුර බොන්න; මධ්‍යසාර වළකින්න").
-- "pillAppearanceEn": Typical physical appearance of this tablet/capsule/syrup in Sri Lanka so the patient can recognize it (e.g. "White round scored tablet", "Yellow-red capsule").
-- "pillAppearanceSi": Typical physical appearance in Sinhala (e.g. "සුදු පැහැති රවුම් පෙත්ත", "කහ-රතු කරල").
-- "spcAlternative": Approved Sri Lankan SPC / Rajya Osu Sala affordable generic equivalent (if applicable).
-- "isMatchedToScannedPill": boolean (true ONLY if Image 2 pill was provided and matches this prescribed medicine).
-
-Return STRICT VALID JSON ONLY (no markdown formatting, no commentary):
+Return STRICT VALID concise JSON ONLY:
 {
   "doctorOrClinicName": string or null,
   "prescriptionDate": string or null,
@@ -638,97 +506,45 @@ Return STRICT VALID JSON ONLY (no markdown formatting, no commentary):
       "isMatchedToScannedPill": false
     }
   ],
-  "clinicalNotesEn": "Overall clinical guidance summary for this prescription",
-  "clinicalNotesSi": "මෙම බෙහෙත් තුණ්ඩුව පිළිබඳ සමස්ත වෛද්‍ය උපදෙස් සාරාංශය",
+  "clinicalNotesEn": "Brief overall summary",
+  "clinicalNotesSi": "කෙටි සමස්ත වෛද්‍ය උපදෙස්",
   "pillMatchSummaryEn": string or null,
   "pillMatchSummarySi": string or null,
-  "generalWarning": "Handwritten prescriptions must be formally checked and dispensed by a licensed registered pharmacist."
+  "generalWarning": "Always verify handwritten prescriptions with a licensed pharmacist."
 }
 ''';
 
-    final modelsToTry = _getModelsToTry();
-    String? lastErrorMessage;
-
-    int i = 0;
-    while (i < modelsToTry.length) {
-      final modelName = modelsToTry[i];
-      i++;
-
-      for (int attempt = 0; attempt < 3; attempt++) {
-        try {
-          final model = GenerativeModel(
-            model: modelName,
-            apiKey: apiKey,
-            generationConfig: GenerationConfig(
-              temperature: 0.15,
-              responseMimeType: 'application/json',
-            ),
-          );
-
-          final parts = <Part>[
-            TextPart(prescriptionPrompt),
-            DataPart('image/jpeg', imageBytes),
-            if (referencePillBytes != null)
-              DataPart('image/jpeg', referencePillBytes),
-          ];
-
-          final response = await model.generateContent([Content.multi(parts)]);
-
-          final rawText = response.text;
-          if (rawText == null || rawText.trim().isEmpty) {
-            throw const GeminiServiceException(
-              'Received an empty response from Gemini Vision. Please try a clearer prescription photo.',
-              code: 'EMPTY_RESPONSE',
-            );
-          }
-
-          final cleanedJson = _extractJson(rawText);
-          final Map<String, dynamic> decoded =
-              jsonDecode(cleanedJson) as Map<String, dynamic>;
-          _cachedWorkingModel = modelName;
-          return PrescriptionAnalysisResult.fromJson(
-            decoded,
-            imagePath: imagePath,
-          );
-        } on GenerativeAIException catch (e) {
-          final msg = e.message.toLowerCase();
-          if (msg.contains('503') ||
-              msg.contains('high demand') ||
-              msg.contains('unavailable')) {
-            if (attempt < 2) {
-              await Future.delayed(Duration(milliseconds: 1500 * (attempt + 1)));
-              continue;
-            }
-          }
-          if (_isModelUnavailableOrBusy(msg)) {
-            lastErrorMessage = e.message;
-            break;
-          }
-          rethrow;
-        } catch (e) {
-          if (e is GeminiServiceException) rethrow;
-          final errorStr = e.toString().toLowerCase();
-          if (_isModelUnavailableOrBusy(errorStr)) {
-            lastErrorMessage = e.toString();
-            break;
-          }
-          throw GeminiServiceException(
-            'Failed to decipher prescription: $e',
-            code: 'PRESCRIPTION_PARSE_ERROR',
-          );
-        }
-      }
-    }
-
-    throw GeminiServiceException(
-      'Could not access Gemini model for prescription deciphering: $lastErrorMessage',
-      code: 'MODEL_UNAVAILABLE',
+    final rawText = await _generateFast(
+      apiKey: apiKey,
+      expectJson: true,
+      temperature: 0.15,
+      maxOutputTokens: 2800,
+      perModelTimeout: _prescriptionPerModelTimeout,
+      contents: [
+        Content.multi([
+          TextPart(prescriptionPrompt),
+          DataPart('image/jpeg', imageBytes),
+          if (referencePillBytes != null)
+            DataPart('image/jpeg', referencePillBytes),
+        ]),
+      ],
     );
+
+    try {
+      final decoded = jsonDecode(_extractJson(rawText)) as Map<String, dynamic>;
+      return PrescriptionAnalysisResult.fromJson(
+        decoded,
+        imagePath: imagePath,
+      );
+    } on FormatException catch (e) {
+      throw GeminiServiceException(
+        'Failed to parse prescription data: ${e.message}',
+        code: 'PRESCRIPTION_PARSE_ERROR',
+      );
+    }
   }
 
-  /// Provide comprehensive illness information, authentic immediate-relief measures,
-  /// and genuine Sri Lankan traditional Sinhala / Ayurvedic remedies (හෙළ වෙදකම)
-  /// in both Sinhala and English. Accepts Sinhala, Singlish, or English queries.
+  /// Provide comprehensive illness details, instant relief & authentic Sri Lankan Sinhala remedies
   static Future<IllnessRemedyResult> analyzeIllnessAndRemedies({
     required String query,
     FamilyProfile? activeProfile,
@@ -749,167 +565,79 @@ Return STRICT VALID JSON ONLY (no markdown formatting, no commentary):
         AllergyGuardService.buildGeminiProfileContext(activeProfile);
 
     final illnessPrompt = '''
-You are a senior Sri Lankan medical doctor AND certified Ayurvedic / Hela Wedakama (සිංහල වෙදකම) specialist with deep knowledge of authentic Sri Lankan herbal medicine, evidence-based immediate symptom relief, and clinical patient safety.
-
-USER QUERY (may be in Sinhala, Singlish/romanized Sinhala, or English):
-"$query"
+You are a senior Sri Lankan medical doctor AND certified Ayurvedic / Hela Wedakama (සිංහල වෙදකම) specialist.
+USER QUERY (Sinhala, Singlish, or English): "$query"
 $profileContext
 
-YOUR MISSION:
-1. Understand the exact illness, disease, or symptom the user is asking about (even if written in Singlish like "hisaradaya", "gastritis", "dath kakkuma", "kassa", "bade amaruwa", "una", "handi kakkuma", "papuwe kakkuma").
-2. SAFETY TRIAGE FIRST:
-   - If this condition is a medical emergency or potentially life-threatening (e.g. chest pain / heart attack, stroke, severe breathing difficulty, dengue warning signs, snake bite, poisoning, severe allergic reaction, unconsciousness, severe bleeding, high fever in an infant):
-     - Set "isEmergencyCondition": true, "severityLevel": "Urgent".
-     - Provide an urgent bilingual warning in "emergencyAlertSi" and "emergencyAlertEn" telling the user to call 1990 Suwa Seriya or go to the nearest hospital immediately, and keep instantReliefRemedies strictly to safe first-aid while awaiting emergency help.
-   - Otherwise set "isEmergencyCondition": false and "severityLevel": "Mild" or "Moderate".
-3. PROVIDE ONLY AUTHENTIC, GENUINE, TIME-TESTED REMEDIES — NEVER invent fake herbs or dangerous/unproven claims:
-   - "instantReliefRemedies" (2 to 4 items): Genuine, practical immediate-relief remedies & safe supportive measures that give real relief right now (e.g., warm salt-water gargle for sore throat, steam inhalation with coriander/eucalyptus, clove oil dab for toothache, warm compress or cold pack, ORS / Thambili for dehydration, ginger-coriander warm drink, safe general OTC guidance like Paracetamol for mild fever/pain with proper doctor/pharmacist caution — NEVER prescribe prescription-only antibiotics or steroids!).
-   - "sinhalaRemedies" (2 to 4 items): Authentic Sri Lankan traditional Sinhala / Ayurvedic remedies (හෙළ වෙදකම) genuinely used in Sri Lanka for this condition (such as Koththamalli + Inguru, Paspanguwa, Veniwelgata, Komarika / Aloe vera, Karabu nati / Clove, Kaha + Mee pani, Thippili, Polpala, Ranawara, Beli mal, Rasakinda, Nelli, Sudulunu, Ginger-coriander decoctions, herbal compresses / Thewili, traditional balms/oils where genuinely relevant).
-     - For each remedy include exact "name", "ingredients" list, clear step-by-step "preparationAndUsage", and honest "caution" (e.g. avoid honey for children under 1 year, caution for pregnancy/diabetes/gastritis/blood thinners).
-4. Include "helpfulFoods" (පථ්‍ය ආහාර), "foodsToAvoid" (අපථ්‍ය ආහාර), "commonCauses", "keySymptoms", and clear "whenToSeeDoctor" red flags.
-5. If active patient profile allergies/conditions were provided above, include a specific "profileSafetyNote" tailored to that family member.
-6. Provide natural, fluent, respectful Sri Lankan Sinhala in "sinhala" and clear clinical English in "english".
+RULES:
+1. SAFETY TRIAGE: If life-threatening emergency (chest pain, stroke, severe breathing difficulty, dengue warning signs, poisoning, snake bite, severe bleeding, high fever in infant), set "isEmergencyCondition": true, "severityLevel": "Urgent", and urge calling 1990 Suwa Seriya immediately.
+2. Provide ONLY authentic, genuine, safe remedies — NEVER invent fake herbs or prescribe Rx-only antibiotics/steroids:
+   - "instantReliefRemedies" (2-3 items): Real immediate-relief methods that work right now.
+   - "sinhalaRemedies" (2-3 items): Genuine Sri Lankan traditional Sinhala/Ayurvedic remedies (e.g. Koththamalli+Inguru, Paspanguwa, Veniwelgata, Komarika, Karabu nati, Kaha+Mee pani, Polpala, Ranawara, Beli mal, Rasakinda, Nelli, etc. matched accurately to this illness) with ingredients, preparation & honest cautions.
+3. Keep every bullet crisp and concise for fast response.
 
-Return STRICT VALID JSON ONLY matching this schema:
+Return STRICT VALID JSON ONLY:
 {
   "isEmergencyCondition": false,
   "emergencyAlertSi": string or null,
   "emergencyAlertEn": string or null,
   "severityLevel": "Mild" | "Moderate" | "Urgent",
   "sinhala": {
-    "illnessName": "රෝගයේ නම (සිංහලෙන්)",
-    "overview": "රෝගය පිළිබඳ පැහැදිලි හැඳින්වීමක්",
-    "commonCauses": ["හේතුව 1", "හේතුව 2", "හේතුව 3"],
-    "keySymptoms": ["රෝග ලක්ෂණය 1", "රෝග ලක්ෂණය 2", "රෝග ලක්ෂණය 3"],
+    "illnessName": "රෝගයේ නම",
+    "overview": "කෙටි පැහැදිලි හැඳින්වීම",
+    "commonCauses": ["හේතුව 1", "හේතුව 2"],
+    "keySymptoms": ["ලක්ෂණය 1", "ලක්ෂණය 2"],
     "instantReliefRemedies": [
-      {
-        "title": "එවෙලෙට සහනයක් ලැබෙන ප්‍රතිකාරය",
-        "method": "නිවැරදිව කරන ආකාරය පියවරෙන් පියවර",
-        "howItHelps": "මෙයින් එවෙලෙට සහනය ලැබෙන ආකාරය"
-      }
+      {"title": "ප්‍රතිකාරය", "method": "කරන ආකාරය", "howItHelps": "සහනය ලැබෙන හැටි"}
     ],
     "sinhalaRemedies": [
-      {
-        "name": "පාරම්පරික සිංහල බෙහෙතේ නම",
-        "ingredients": ["ද්‍රව්‍ය 1", "ද්‍රව්‍ය 2"],
-        "preparationAndUsage": "සාදන ආකාරය සහ භාවිත කරන මාත්‍රාව/වේලාව",
-        "caution": "සැලකිලිමත් විය යුතු අය (ගර්භණී, කුඩා දරුවන්, දියවැඩියාව ආදිය)"
-      }
+      {"name": "සිංහල බෙහෙත", "ingredients": ["ද්‍රව්‍ය 1", "ද්‍රව්‍ය 2"], "preparationAndUsage": "සාදන හා ගන්නා ආකාරය", "caution": "සැලකිලිමත් විය යුතු අය"}
     ],
-    "helpfulFoods": ["ගුණදායක ආහාර 1", "ගුණදායක ආහාර 2"],
-    "foodsToAvoid": ["වළකින්න ඕනේ ආහාර 1", "වළකින්න ඕනේ ආහාර 2"],
-    "whenToSeeDoctor": ["වහාම වෛද්‍යවරයෙකු හමුවිය යුතු ලක්ෂණ 1", "ලක්ෂණ 2"],
+    "helpfulFoods": ["ආහාර 1", "ආහාර 2"],
+    "foodsToAvoid": ["වළකින්න 1", "වළකින්න 2"],
+    "whenToSeeDoctor": ["වෛද්‍යවරයා හමුවිය යුතු ලක්ෂණ 1", "ලක්ෂණ 2"],
     "profileSafetyNote": string or null
   },
   "english": {
-    "illnessName": "Illness / Condition Name",
-    "overview": "Clear overview of the condition",
+    "illnessName": "Illness Name",
+    "overview": "Concise overview",
     "commonCauses": ["Cause 1", "Cause 2"],
     "keySymptoms": ["Symptom 1", "Symptom 2"],
     "instantReliefRemedies": [
-      {
-        "title": "Authentic immediate relief method",
-        "method": "Exact practical step-by-step instructions",
-        "howItHelps": "How it provides quick relief"
-      }
+      {"title": "Immediate relief", "method": "Steps", "howItHelps": "How it helps"}
     ],
     "sinhalaRemedies": [
-      {
-        "name": "Authentic Sri Lankan Sinhala / Ayurvedic remedy name",
-        "ingredients": ["Ingredient 1", "Ingredient 2"],
-        "preparationAndUsage": "How to prepare and use safely",
-        "caution": "Who should avoid or consult a doctor first"
-      }
+      {"name": "Authentic Sinhala remedy", "ingredients": ["Item 1", "Item 2"], "preparationAndUsage": "Preparation & usage", "caution": "Caution"}
     ],
-    "helpfulFoods": ["Helpful food 1", "Helpful food 2"],
-    "foodsToAvoid": ["Food to avoid 1", "Food to avoid 2"],
-    "whenToSeeDoctor": ["Warning sign 1", "Warning sign 2"],
+    "helpfulFoods": ["Food 1", "Food 2"],
+    "foodsToAvoid": ["Avoid 1", "Avoid 2"],
+    "whenToSeeDoctor": ["Red flag 1", "Red flag 2"],
     "profileSafetyNote": string or null
   },
-  "medicalDisclaimer": "මෙම තොරතුරු සාමාන්‍ය සෞඛ්‍ය අවබෝධය සහ ප්‍රථමාධාර සහාය සඳහා පමණි. රෝග ලක්ෂණ පවතී නම් හෝ උත්සන්න වේ නම් සුදුසුකම් ලත් වෛද්‍යවරයෙකු හමුවන්න."
+  "medicalDisclaimer": "මෙම තොරතුරු සාමාන්‍ය සෞඛ්‍ය අවබෝධය සහ ප්‍රථමාධාර සහාය සඳහා පමණි. රෝග ලක්ෂණ පවතී නම් සුදුසුකම් ලත් වෛද්‍යවරයෙකු හමුවන්න."
 }
 ''';
 
-    final modelsToTry = _getModelsToTry();
-    String? lastErrorMessage;
-
-    int i = 0;
-    while (i < modelsToTry.length) {
-      final modelName = modelsToTry[i];
-      i++;
-
-      for (int attempt = 0; attempt < 3; attempt++) {
-        try {
-          final model = GenerativeModel(
-            model: modelName,
-            apiKey: apiKey,
-            generationConfig: GenerationConfig(
-              temperature: 0.2,
-              responseMimeType: 'application/json',
-            ),
-          );
-
-          final response = await model.generateContent([
-            Content.text(illnessPrompt),
-          ]);
-
-          final rawText = response.text;
-          if (rawText == null || rawText.trim().isEmpty) {
-            throw const GeminiServiceException(
-              'Received an empty response. Please try searching again.',
-              code: 'EMPTY_RESPONSE',
-            );
-          }
-
-          final cleanedJson = _extractJson(rawText);
-          final decoded = jsonDecode(cleanedJson);
-          if (decoded is! Map<String, dynamic>) {
-            throw const GeminiServiceException(
-              'Unexpected response format from AI. Please try again.',
-              code: 'INVALID_JSON_STRUCTURE',
-            );
-          }
-
-          _cachedWorkingModel = modelName;
-          return IllnessRemedyResult.fromJson(
-            decoded,
-            queryOverride: query.trim(),
-          );
-        } on GenerativeAIException catch (e) {
-          final msg = e.message.toLowerCase();
-          if (msg.contains('503') ||
-              msg.contains('high demand') ||
-              msg.contains('unavailable') ||
-              msg.contains('overloaded')) {
-            if (attempt < 2) {
-              await Future.delayed(Duration(milliseconds: 1500 * (attempt + 1)));
-              continue;
-            }
-          }
-          if (_isModelUnavailableOrBusy(msg)) {
-            lastErrorMessage = e.message;
-            break;
-          }
-          rethrow;
-        } catch (e) {
-          if (e is GeminiServiceException) rethrow;
-          final errorStr = e.toString().toLowerCase();
-          if (_isModelUnavailableOrBusy(errorStr)) {
-            lastErrorMessage = e.toString();
-            break;
-          }
-          throw GeminiServiceException(
-            'Could not load illness & Sinhala remedy guide: $e',
-            code: 'ILLNESS_GUIDE_ERROR',
-          );
-        }
-      }
-    }
-
-    throw GeminiServiceException(
-      'Could not connect to Gemini AI for illness guide: $lastErrorMessage',
-      code: 'MODEL_UNAVAILABLE',
+    final rawText = await _generateFast(
+      apiKey: apiKey,
+      expectJson: true,
+      temperature: 0.2,
+      maxOutputTokens: 2400,
+      contents: [Content.text(illnessPrompt)],
     );
+
+    try {
+      final decoded = jsonDecode(_extractJson(rawText)) as Map<String, dynamic>;
+      return IllnessRemedyResult.fromJson(
+        decoded,
+        queryOverride: query.trim(),
+      );
+    } on FormatException catch (e) {
+      throw GeminiServiceException(
+        'Failed to parse illness guide: ${e.message}',
+        code: 'ILLNESS_GUIDE_PARSE_ERROR',
+      );
+    }
   }
 
   /// Strip markdown ```json ... ``` wrapper if present

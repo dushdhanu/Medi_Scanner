@@ -41,11 +41,12 @@ class MedScanApp extends StatelessWidget {
         return ValueListenableBuilder<AppLanguage>(
           valueListenable: LanguageService.languageNotifier,
           builder: (context, currentLang, _) {
+            final isSi = currentLang == AppLanguage.sinhala;
             return MaterialApp(
               title: 'Medi Scan',
               debugShowCheckedModeBanner: false,
-              theme: AppTheme.lightTheme(),
-              darkTheme: AppTheme.darkTheme(),
+              theme: AppTheme.lightTheme(isSinhala: isSi),
+              darkTheme: AppTheme.darkTheme(isSinhala: isSi),
               themeMode: currentMode,
               home: homeOverride ?? const SplashScreen(),
             );

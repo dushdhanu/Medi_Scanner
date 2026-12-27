@@ -1,3 +1,4 @@
+import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -37,7 +38,7 @@ class MedicineDetailCard extends StatelessWidget {
       SnackBar(
         content: Text(
           isSinhala ? 'සටහන පිටපත් කර ගන්නා ලදී' : 'Copied to clipboard',
-          style: isSinhala ? GoogleFonts.notoSansSinhala() : null,
+          style: isSinhala ? AppTheme.sinhalaText() : null,
         ),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
@@ -51,7 +52,7 @@ class MedicineDetailCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     final titleStyle = (isSinhala
-            ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w700)
+            ? AppTheme.sinhalaText(fontWeight: FontWeight.w700)
             : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700))
         .copyWith(
       fontSize: 15,
@@ -59,7 +60,7 @@ class MedicineDetailCard extends StatelessWidget {
     );
 
     final bodyStyle = (isSinhala
-            ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w400)
+            ? AppTheme.sinhalaText(fontWeight: FontWeight.w400)
             : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w400))
         .copyWith(
       fontSize: 13.5,

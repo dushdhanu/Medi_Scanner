@@ -194,7 +194,7 @@ class DashboardHeaderBanner extends StatelessWidget {
                                   ? 'ඖෂධ හඳුනාගැනීමේ සහායක'
                                   : 'Smart Medicine Companion',
                               style: (LanguageService.isSinhala
-                                      ? GoogleFonts.notoSansSinhala(
+                                      ? AppTheme.sinhalaText(
                                           fontWeight: FontWeight.w600)
                                       : GoogleFonts.plusJakartaSans(
                                           fontWeight: FontWeight.w600))
@@ -325,7 +325,7 @@ class DashboardHeaderBanner extends StatelessWidget {
                                     ? '$greetEn, ${currentUser!.firstName}'
                                     : greetEn),
                             style: (LanguageService.isSinhala
-                                    ? GoogleFonts.notoSansSinhala(
+                                    ? AppTheme.sinhalaText(
                                         fontWeight: FontWeight.w600)
                                     : GoogleFonts.plusJakartaSans(
                                         fontWeight: FontWeight.w600))
@@ -351,31 +351,37 @@ class DashboardHeaderBanner extends StatelessWidget {
                     LanguageService.isSinhala
                         ? 'ඔබේ ස්මාර්ට් ඖෂධ සහ සෞඛ්‍ය සහායක'
                         : 'Your Smart Medicine Companion',
-                    style: (LanguageService.isSinhala
-                            ? GoogleFonts.notoSansSinhala(
-                                fontWeight: FontWeight.w800)
-                            : GoogleFonts.plusJakartaSans(
-                                fontWeight: FontWeight.w800))
-                        .copyWith(
-                      fontSize: 20,
-                      color: headerTitleColor,
-                      height: 1.2,
-                      letterSpacing: -0.4,
-                    ),
+                    style: LanguageService.isSinhala
+                        ? AppTheme.sinhalaText(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w700,
+                            color: headerTitleColor,
+                            height: 1.45,
+                          )
+                        : GoogleFonts.plusJakartaSans(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 20,
+                            color: headerTitleColor,
+                            height: 1.2,
+                            letterSpacing: -0.4,
+                          ),
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 6),
                   Text(
                     LanguageService.isSinhala
                         ? 'පෙති, බිබිලි තීරු, සිරප් හෝ වෛද්‍ය බෙහෙත් තුණ්ඩු ක්ෂණිකව හඳුනාගන්න.'
                         : 'Instantly identify tablets, blisters, syrups, loose pills & handwritten prescriptions.',
-                    style: (LanguageService.isSinhala
-                            ? GoogleFonts.notoSansSinhala()
-                            : GoogleFonts.plusJakartaSans())
-                        .copyWith(
-                      fontSize: 12,
-                      color: headerBodyColor,
-                      height: 1.4,
-                    ),
+                    style: LanguageService.isSinhala
+                        ? AppTheme.sinhalaText(
+                            fontSize: 12,
+                            color: headerBodyColor,
+                            height: 1.5,
+                          )
+                        : GoogleFonts.plusJakartaSans(
+                            fontSize: 12,
+                            color: headerBodyColor,
+                            height: 1.4,
+                          ),
                   ),
                 ],
               ),
@@ -715,7 +721,7 @@ class _StatPill extends StatelessWidget {
             Text(
               LanguageService.isSinhala ? labelSi : labelEn,
               style: (LanguageService.isSinhala
-                      ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w700)
+                      ? AppTheme.sinhalaText(fontWeight: FontWeight.w700)
                       : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700))
                   .copyWith(
                 fontSize: 10.5,
@@ -836,7 +842,7 @@ class AiScannerStudioCard extends StatelessWidget {
                     Text(
                       LanguageService.isSinhala ? 'සිංහල' : 'ENGLISH',
                       style: (LanguageService.isSinhala
-                              ? GoogleFonts.notoSansSinhala(
+                              ? AppTheme.sinhalaText(
                                   fontWeight: FontWeight.w700)
                               : GoogleFonts.plusJakartaSans(
                                   fontWeight: FontWeight.w700))
@@ -856,7 +862,7 @@ class AiScannerStudioCard extends StatelessWidget {
           GestureDetector(
             onTap: onCameraScan,
             child: Container(
-              height: 164,
+              height: 180,
               width: double.infinity,
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
@@ -996,7 +1002,7 @@ class AiScannerStudioCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 11),
+                      const SizedBox(height: 10),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 18),
                         child: Text(
@@ -1004,18 +1010,21 @@ class AiScannerStudioCard extends StatelessWidget {
                               ? 'ඖෂධ පැකට්ටුව ස්කෑන් කරන්න'
                               : 'Tap to Scan Medicine Package',
                           textAlign: TextAlign.center,
-                          style: (LanguageService.isSinhala
-                                  ? GoogleFonts.notoSansSinhala(
-                                      fontWeight: FontWeight.w800)
-                                  : GoogleFonts.plusJakartaSans(
-                                      fontWeight: FontWeight.w800))
-                              .copyWith(
-                            fontSize: 14.5,
-                            color: AppTheme.getTextPrimary(isDark),
-                          ),
+                          style: LanguageService.isSinhala
+                              ? AppTheme.sinhalaText(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.getTextPrimary(isDark),
+                                  height: 1.45,
+                                )
+                              : GoogleFonts.plusJakartaSans(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14.5,
+                                  color: AppTheme.getTextPrimary(isDark),
+                                ),
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 4),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 18),
                         child: Text(
@@ -1025,13 +1034,16 @@ class AiScannerStudioCard extends StatelessWidget {
                           textAlign: TextAlign.center,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: (LanguageService.isSinhala
-                                  ? GoogleFonts.notoSansSinhala()
-                                  : GoogleFonts.plusJakartaSans())
-                              .copyWith(
-                            fontSize: 11,
-                            color: AppTheme.getTextSecondary(isDark),
-                          ),
+                          style: LanguageService.isSinhala
+                              ? AppTheme.sinhalaText(
+                                  fontSize: 11,
+                                  color: AppTheme.getTextSecondary(isDark),
+                                  height: 1.45,
+                                )
+                              : GoogleFonts.plusJakartaSans(
+                                  fontSize: 11,
+                                  color: AppTheme.getTextSecondary(isDark),
+                                ),
                         ),
                       ),
                     ],
@@ -1103,7 +1115,7 @@ class AiScannerStudioCard extends StatelessWidget {
                     label: Text(
                       LanguageService.isSinhala ? 'කැමරා ස්කෑන්' : 'Camera Scan',
                       style: (LanguageService.isSinhala
-                              ? GoogleFonts.notoSansSinhala(
+                              ? AppTheme.sinhalaText(
                                   fontWeight: FontWeight.w700)
                               : GoogleFonts.plusJakartaSans(
                                   fontWeight: FontWeight.w700))
@@ -1147,7 +1159,7 @@ class AiScannerStudioCard extends StatelessWidget {
                     label: Text(
                       LanguageService.isSinhala ? 'ගැලරිය' : 'Gallery',
                       style: (LanguageService.isSinhala
-                              ? GoogleFonts.notoSansSinhala(
+                              ? AppTheme.sinhalaText(
                                   fontWeight: FontWeight.w700)
                               : GoogleFonts.plusJakartaSans(
                                   fontWeight: FontWeight.w700))
@@ -1334,16 +1346,19 @@ class BentoToolCard extends StatelessWidget {
                 const SizedBox(height: 14),
                 Text(
                   LanguageService.isSinhala ? titleSi : titleEn,
-                  style: (LanguageService.isSinhala
-                          ? GoogleFonts.notoSansSinhala(
-                              fontWeight: FontWeight.w800)
-                          : GoogleFonts.plusJakartaSans(
-                              fontWeight: FontWeight.w800))
-                      .copyWith(
-                    fontSize: LanguageService.isSinhala ? 13 : 14,
-                    color: AppTheme.getTextPrimary(isDark),
-                    height: 1.25,
-                  ),
+                  style: LanguageService.isSinhala
+                      ? AppTheme.sinhalaText(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.getTextPrimary(isDark),
+                          height: 1.48,
+                        )
+                      : GoogleFonts.plusJakartaSans(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                          color: AppTheme.getTextPrimary(isDark),
+                          height: 1.25,
+                        ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1440,7 +1455,7 @@ class RecentMedicineCarouselCard extends StatelessWidget {
                                 ? medicine.sinhala.brandName
                                 : medicine.english.brandName,
                             style: (LanguageService.isSinhala
-                                    ? GoogleFonts.notoSansSinhala(
+                                    ? AppTheme.sinhalaText(
                                         fontWeight: FontWeight.w800)
                                     : GoogleFonts.plusJakartaSans(
                                         fontWeight: FontWeight.w800))
@@ -1457,7 +1472,7 @@ class RecentMedicineCarouselCard extends StatelessWidget {
                                 ? medicine.sinhala.genericName
                                 : medicine.english.genericName,
                             style: (LanguageService.isSinhala
-                                    ? GoogleFonts.notoSansSinhala(
+                                    ? AppTheme.sinhalaText(
                                         fontWeight: FontWeight.w600)
                                     : GoogleFonts.plusJakartaSans(
                                         fontWeight: FontWeight.w600))
@@ -1643,7 +1658,7 @@ class FamilyProfileChip extends StatelessWidget {
                               ? profile.nameSi
                               : profile.nameEn,
                           style: (LanguageService.isSinhala
-                                  ? GoogleFonts.notoSansSinhala(
+                                  ? AppTheme.sinhalaText(
                                       fontWeight: FontWeight.w700)
                                   : GoogleFonts.plusJakartaSans(
                                       fontWeight: FontWeight.w700))
@@ -1690,7 +1705,7 @@ class FamilyProfileChip extends StatelessWidget {
                           ? 'ඖෂධ $medicineCount'
                           : '$medicineCount meds',
                       style: (LanguageService.isSinhala
-                              ? GoogleFonts.notoSansSinhala(
+                              ? AppTheme.sinhalaText(
                                   fontWeight: FontWeight.w600)
                               : GoogleFonts.plusJakartaSans(
                                   fontWeight: FontWeight.w600))
@@ -1801,7 +1816,7 @@ class TodayDoseTrackerCard extends StatelessWidget {
                           ? 'අද ගත යුතු බෙහෙත් කාලසටහන'
                           : 'Today\'s Dose Schedule',
                       style: (LanguageService.isSinhala
-                              ? GoogleFonts.notoSansSinhala(
+                              ? AppTheme.sinhalaText(
                                   fontWeight: FontWeight.w800)
                               : GoogleFonts.plusJakartaSans(
                                   fontWeight: FontWeight.w800))
@@ -1815,7 +1830,7 @@ class TodayDoseTrackerCard extends StatelessWidget {
                           ? 'දෛනික මාත්‍රා ලකුණු කරන්න'
                           : 'Track your daily medicine doses',
                       style: (LanguageService.isSinhala
-                              ? GoogleFonts.notoSansSinhala(
+                              ? AppTheme.sinhalaText(
                                   fontWeight: FontWeight.w600)
                               : GoogleFonts.plusJakartaSans(
                                   fontWeight: FontWeight.w600))
@@ -1861,7 +1876,7 @@ class TodayDoseTrackerCard extends StatelessWidget {
                       ? (total > 0 ? 'පාලනය' : 'සකසන්න')
                       : (total > 0 ? 'Manage' : 'Set Up'),
                   style: (LanguageService.isSinhala
-                          ? GoogleFonts.notoSansSinhala(
+                          ? AppTheme.sinhalaText(
                               fontWeight: FontWeight.w800)
                           : GoogleFonts.plusJakartaSans(
                               fontWeight: FontWeight.w800))
@@ -1883,7 +1898,7 @@ class TodayDoseTrackerCard extends StatelessWidget {
                         ? 'උදේ, දවල් සහ රාත්‍රී මාත්‍රා සකසන්න — ලකුණු කළ විට පෙති ගණන ස්වයංක්‍රීයව යාවත්කාලීන වේ.'
                         : 'Schedule Morning, Afternoon & Night reminders — ticking doses automatically updates your pill count.',
                     style: (LanguageService.isSinhala
-                            ? GoogleFonts.notoSansSinhala()
+                            ? AppTheme.sinhalaText()
                             : GoogleFonts.plusJakartaSans())
                         .copyWith(
                       fontSize: 11.5,
@@ -1985,7 +2000,7 @@ class TodayDoseTrackerCard extends StatelessWidget {
                                   '${rem.slotLabelSi} • ${rem.formattedTime}${rem.dosageNote.isNotEmpty ? " • ${rem.dosageNote}" : ""}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.notoSansSinhala(
+                                  style: AppTheme.sinhalaText(
                                     fontSize: 10.5,
                                     color: AppTheme.getTextSecondary(isDark),
                                   ),
@@ -2109,7 +2124,7 @@ class DashboardSearchBar extends StatelessWidget {
                             ? 'සුරැකි ඖෂධ සොයන්න...'
                             : 'Search saved medicines...',
                         style: (LanguageService.isSinhala
-                                ? GoogleFonts.notoSansSinhala(
+                                ? AppTheme.sinhalaText(
                                     fontWeight: FontWeight.w600)
                                 : GoogleFonts.plusJakartaSans(
                                     fontWeight: FontWeight.w600))
@@ -2124,7 +2139,7 @@ class DashboardSearchBar extends StatelessWidget {
                             ? 'වෙළඳ හෝ ඖෂධ නාමයෙන් ක්ෂණිකව සොයන්න'
                             : 'Find by brand or generic ingredient',
                         style: (LanguageService.isSinhala
-                                ? GoogleFonts.notoSansSinhala()
+                                ? AppTheme.sinhalaText()
                                 : GoogleFonts.plusJakartaSans())
                             .copyWith(
                           fontSize: 10,
@@ -2236,7 +2251,7 @@ class DashboardSafetyAlertBanner extends StatelessWidget {
                       hasExpired
                           ? 'Expiry Safety Alert • අවධානයට'
                           : 'Refill / Expiry Reminder • මතක් කිරීම',
-                      style: GoogleFonts.notoSansSinhala(
+                      style: AppTheme.sinhalaText(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
                         color: accent,
@@ -2298,7 +2313,7 @@ class FloatingDashboardDock extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: Container(
-              height: 66,
+              height: 72,
               padding: const EdgeInsets.symmetric(horizontal: 10),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -2447,11 +2462,20 @@ class _DockItem extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               label,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 10,
-                fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
-                color: color,
-              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: LanguageService.isSinhala
+                  ? AppTheme.sinhalaText(
+                      fontSize: 9.5,
+                      fontWeight: isActive ? FontWeight.w700 : FontWeight.w400,
+                      color: color,
+                      height: 1.35,
+                    )
+                  : GoogleFonts.plusJakartaSans(
+                      fontSize: 10,
+                      fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
+                      color: color,
+                    ),
             ),
           ],
         ),

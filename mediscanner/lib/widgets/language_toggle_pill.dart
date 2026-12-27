@@ -1,3 +1,4 @@
+import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/language_service.dart';
@@ -120,7 +121,7 @@ class _LangPillOption extends StatelessWidget {
         child: Text(
           label,
           style: (isSinhalaFont
-                  ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w800)
+                  ? AppTheme.sinhalaText(fontWeight: FontWeight.w800)
                   : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800))
               .copyWith(
             fontSize: compact ? 10.5 : 11.5,

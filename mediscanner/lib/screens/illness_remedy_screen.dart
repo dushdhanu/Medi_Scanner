@@ -252,7 +252,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
               ? 'රෝග විස්තර සහ සිංහල වෙදකම්'
               : 'Illness & Sinhala Remedies',
           style: (_isSinhala
-                  ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w800)
+                  ? AppTheme.sinhalaText(fontWeight: FontWeight.w800)
                   : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800))
               .copyWith(fontSize: 16.5),
         ),
@@ -327,7 +327,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                                   _isSinhala
                                       ? 'ඕනෑම ලෙඩක් ගැන විමසන්න'
                                       : 'Ask About Any Illness or Symptom',
-                                  style: GoogleFonts.notoSansSinhala(
+                                  style: AppTheme.sinhalaText(
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.w800,
                                     color: AppTheme.getTextPrimary(isDark),
@@ -337,7 +337,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                                   _isSinhala
                                       ? 'රෝග විස්තර + එවෙලෙට සහනය + පාරම්පරික සිංහල බෙහෙත්'
                                       : 'Full details + instant relief + authentic Sinhala remedies',
-                                  style: GoogleFonts.notoSansSinhala(
+                                  style: AppTheme.sinhalaText(
                                     fontSize: 10.5,
                                     color: AppTheme.getTextSecondary(isDark),
                                   ),
@@ -398,7 +398,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                             onPressed: _isLoading ? null : () => _searchIllness(),
                             child: Text(
                               _isSinhala ? 'සොයන්න' : 'Search',
-                              style: GoogleFonts.notoSansSinhala(
+                              style: AppTheme.sinhalaText(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13,
                               ),
@@ -417,7 +417,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                   _isSinhala
                       ? 'බහුල රෝග සහ ලක්ෂණ (ඉක්මන් තේරීම)'
                       : 'Common Conditions (Quick Tap)',
-                  style: GoogleFonts.notoSansSinhala(
+                  style: AppTheme.sinhalaText(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,
                     color: AppTheme.getTextPrimary(isDark),
@@ -433,7 +433,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                       side: BorderSide(color: AppTheme.getBorder(isDark)),
                       label: Text(
                         _isSinhala ? item['si']! : item['en']!,
-                        style: GoogleFonts.notoSansSinhala(
+                        style: AppTheme.sinhalaText(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                           color: AppTheme.getTextPrimary(isDark),
@@ -451,7 +451,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                     _isSinhala
                         ? 'මෑතකදී බැලූ රෝග (Offline ලබාගත හැක)'
                         : 'Recent Lookups (Available Offline)',
-                    style: GoogleFonts.notoSansSinhala(
+                    style: AppTheme.sinhalaText(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: AppTheme.getTextSecondary(isDark),
@@ -475,7 +475,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                               _isSinhala
                                   ? item.sinhala.illnessName
                                   : item.english.illnessName,
-                              style: GoogleFonts.notoSansSinhala(
+                              style: AppTheme.sinhalaText(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 color: isActive ? Colors.white : null,
@@ -524,7 +524,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                             ? 'රෝග විස්තර සහ සිංහල වෙදකම් සූදානම් කරමින් පවතී...'
                             : 'Preparing authentic illness guide & Sinhala remedies...',
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.notoSansSinhala(
+                        style: AppTheme.sinhalaText(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: AppTheme.getTextPrimary(isDark),
@@ -560,7 +560,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                 _isSinhala
                     ? 'මෙම මාදිලියෙන් ලැබෙන දේවල්'
                     : 'What You Get in This Mode',
-                style: GoogleFonts.notoSansSinhala(
+                style: AppTheme.sinhalaText(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
                   color: AppTheme.getTextPrimary(isDark),
@@ -613,7 +613,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
           Expanded(
             child: Text(
               text,
-              style: GoogleFonts.notoSansSinhala(
+              style: AppTheme.sinhalaText(
                 fontSize: 12,
                 height: 1.4,
                 color: AppTheme.getTextSecondary(isDark),
@@ -656,7 +656,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                         _isSinhala
                             ? '🚨 හදිසි වෛද්‍ය අවස්ථාවක් විය හැක!'
                             : '🚨 POTENTIAL MEDICAL EMERGENCY!',
-                        style: GoogleFonts.notoSansSinhala(
+                        style: AppTheme.sinhalaText(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w900,
                           color: const Color(0xFFDC2626),
@@ -672,7 +672,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                           'මෙම තත්ත්වයට ගෙදර බෙහෙත් පමණක් ප්‍රමාණවත් නොවේ. වහාම 1990 සුව සැරිය අමතන්න හෝ රෝහලකට යන්න!')
                       : (res.emergencyAlertEn ??
                           'Home remedies alone are NOT safe for this condition. Call 1990 Suwa Seriya or visit the nearest hospital immediately!'),
-                  style: GoogleFonts.notoSansSinhala(
+                  style: AppTheme.sinhalaText(
                     fontSize: 12,
                     height: 1.4,
                     color: AppTheme.getTextPrimary(isDark),
@@ -703,7 +703,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                       _isSinhala
                           ? '1990 හදිසි ඇමතුම් අංක විවෘත කරන්න'
                           : 'Open 1990 Emergency Hotlines',
-                      style: GoogleFonts.notoSansSinhala(
+                      style: AppTheme.sinhalaText(
                         fontWeight: FontWeight.w800,
                         fontSize: 12.5,
                       ),
@@ -731,7 +731,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                   Expanded(
                     child: Text(
                       guide.illnessName,
-                      style: GoogleFonts.notoSansSinhala(
+                      style: AppTheme.sinhalaText(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
                         color: AppTheme.getTextPrimary(isDark),
@@ -750,14 +750,30 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    onPressed: () {
+                    onPressed: () async {
                       if (_ttsService.isSpeaking) {
-                        _ttsService.stop();
+                        await _ttsService.stop();
                       } else {
-                        _ttsService.speak(
+                        final notice = await _ttsService.speak(
                           text: _buildSpeechText(res),
                           isSinhala: _isSinhala,
                         );
+                        if (notice != null && mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                notice,
+                                style: AppTheme.sinhalaText(
+                                  fontSize: 12,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              backgroundColor: AppTheme.buttonColor,
+                              behavior: SnackBarBehavior.floating,
+                              duration: const Duration(seconds: 6),
+                            ),
+                          );
+                        }
                       }
                     },
                     icon: Icon(
@@ -781,7 +797,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
               const SizedBox(height: 8),
               Text(
                 guide.overview,
-                style: GoogleFonts.notoSansSinhala(
+                style: AppTheme.sinhalaText(
                   fontSize: 12.5,
                   height: 1.5,
                   color: AppTheme.getTextPrimary(isDark),
@@ -808,7 +824,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                       Expanded(
                         child: Text(
                           '${_activeProfile.nameSi} (${_activeProfile.nameEn}): ${guide.profileSafetyNote}',
-                          style: GoogleFonts.notoSansSinhala(
+                          style: AppTheme.sinhalaText(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
                             color: AppTheme.getTextPrimary(isDark),
@@ -866,7 +882,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                       Expanded(
                         child: Text(
                           item.title,
-                          style: GoogleFonts.notoSansSinhala(
+                          style: AppTheme.sinhalaText(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w800,
                             color: primary,
@@ -878,7 +894,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                   const SizedBox(height: 8),
                   Text(
                     item.method,
-                    style: GoogleFonts.notoSansSinhala(
+                    style: AppTheme.sinhalaText(
                       fontSize: 12.5,
                       height: 1.45,
                       color: AppTheme.getTextPrimary(isDark),
@@ -896,7 +912,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                       ),
                       child: Text(
                         '✓ ${item.howItHelps}',
-                        style: GoogleFonts.notoSansSinhala(
+                        style: AppTheme.sinhalaText(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: isDark
@@ -947,7 +963,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                       Expanded(
                         child: Text(
                           rem.name,
-                          style: GoogleFonts.notoSansSinhala(
+                          style: AppTheme.sinhalaText(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
                             color: isDark
@@ -962,7 +978,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                     const SizedBox(height: 8),
                     Text(
                       _isSinhala ? 'අවශ්‍ය ඖෂධීය ද්‍රව්‍ය:' : 'Ingredients:',
-                      style: GoogleFonts.notoSansSinhala(
+                      style: AppTheme.sinhalaText(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
                         color: AppTheme.getTextSecondary(isDark),
@@ -984,7 +1000,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                               ),
                               child: Text(
                                 ing,
-                                style: GoogleFonts.notoSansSinhala(
+                                style: AppTheme.sinhalaText(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                   color: AppTheme.getTextPrimary(isDark),
@@ -1000,7 +1016,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                     _isSinhala
                         ? 'සාදන සහ ගන්නා ආකාරය:'
                         : 'Preparation & Usage:',
-                    style: GoogleFonts.notoSansSinhala(
+                    style: AppTheme.sinhalaText(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w800,
                       color: AppTheme.getTextSecondary(isDark),
@@ -1009,7 +1025,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                   const SizedBox(height: 3),
                   Text(
                     rem.preparationAndUsage,
-                    style: GoogleFonts.notoSansSinhala(
+                    style: AppTheme.sinhalaText(
                       fontSize: 12.5,
                       height: 1.45,
                       color: AppTheme.getTextPrimary(isDark),
@@ -1027,7 +1043,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                       ),
                       child: Text(
                         '⚠️ ${rem.caution}',
-                        style: GoogleFonts.notoSansSinhala(
+                        style: AppTheme.sinhalaText(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: isDark
@@ -1060,7 +1076,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                 if (guide.commonCauses.isNotEmpty) ...[
                   Text(
                     _isSinhala ? '🔍 ප්‍රධාන හේතු (Causes)' : '🔍 Common Causes',
-                    style: GoogleFonts.notoSansSinhala(
+                    style: AppTheme.sinhalaText(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
                       color: primary,
@@ -1072,7 +1088,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Text(
                         '• $c',
-                        style: GoogleFonts.notoSansSinhala(
+                        style: AppTheme.sinhalaText(
                           fontSize: 12,
                           height: 1.4,
                           color: AppTheme.getTextPrimary(isDark),
@@ -1089,7 +1105,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                     _isSinhala
                         ? '🩺 රෝග ලක්ෂණ (Symptoms)'
                         : '🩺 Key Symptoms',
-                    style: GoogleFonts.notoSansSinhala(
+                    style: AppTheme.sinhalaText(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
                       color: const Color(0xFF7C3AED),
@@ -1101,7 +1117,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Text(
                         '• $s',
-                        style: GoogleFonts.notoSansSinhala(
+                        style: AppTheme.sinhalaText(
                           fontSize: 12,
                           height: 1.4,
                           color: AppTheme.getTextPrimary(isDark),
@@ -1132,7 +1148,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                   _isSinhala
                       ? '🍽️ පථ්‍ය සහ අපථ්‍ය ආහාර උපදෙස්'
                       : '🍽️ Foods to Eat & Avoid',
-                  style: GoogleFonts.notoSansSinhala(
+                  style: AppTheme.sinhalaText(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                     color: AppTheme.getTextPrimary(isDark),
@@ -1142,7 +1158,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                 if (guide.helpfulFoods.isNotEmpty) ...[
                   Text(
                     _isSinhala ? '✅ ගුණදායක ආහාර:' : '✅ Helpful Foods:',
-                    style: GoogleFonts.notoSansSinhala(
+                    style: AppTheme.sinhalaText(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: const Color(0xFF16A34A),
@@ -1152,7 +1168,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                   ...guide.helpfulFoods.map(
                     (f) => Text(
                       '  • $f',
-                      style: GoogleFonts.notoSansSinhala(
+                      style: AppTheme.sinhalaText(
                         fontSize: 12,
                         height: 1.4,
                         color: AppTheme.getTextPrimary(isDark),
@@ -1164,7 +1180,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                   const SizedBox(height: 8),
                   Text(
                     _isSinhala ? '❌ වළකින්න ඕනේ ආහාර:' : '❌ Foods to Avoid:',
-                    style: GoogleFonts.notoSansSinhala(
+                    style: AppTheme.sinhalaText(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: const Color(0xFFE11D48),
@@ -1174,7 +1190,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                   ...guide.foodsToAvoid.map(
                     (f) => Text(
                       '  • $f',
-                      style: GoogleFonts.notoSansSinhala(
+                      style: AppTheme.sinhalaText(
                         fontSize: 12,
                         height: 1.4,
                         color: AppTheme.getTextPrimary(isDark),
@@ -1207,7 +1223,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                   _isSinhala
                       ? '🏥 වහාම වෛද්‍යවරයෙකු හමුවිය යුතු අවස්ථා'
                       : '🏥 When to See a Doctor Immediately',
-                  style: GoogleFonts.notoSansSinhala(
+                  style: AppTheme.sinhalaText(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                     color: const Color(0xFFE11D48),
@@ -1219,7 +1235,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Text(
                       '• $w',
-                      style: GoogleFonts.notoSansSinhala(
+                      style: AppTheme.sinhalaText(
                         fontSize: 12,
                         height: 1.4,
                         color: AppTheme.getTextPrimary(isDark),
@@ -1235,7 +1251,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
         // Disclaimer
         Text(
           '⚠️ ${res.medicalDisclaimer}',
-          style: GoogleFonts.notoSansSinhala(
+          style: AppTheme.sinhalaText(
             fontSize: 11,
             height: 1.4,
             color: AppTheme.getTextSecondary(isDark),
@@ -1258,7 +1274,7 @@ class _IllnessRemedyScreenState extends State<IllnessRemedyScreen> {
         Expanded(
           child: Text(
             title,
-            style: GoogleFonts.notoSansSinhala(
+            style: AppTheme.sinhalaText(
               fontSize: 14,
               fontWeight: FontWeight.w800,
               color: AppTheme.getTextPrimary(isDark),

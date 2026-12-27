@@ -13,3 +13,6 @@
 -keepclassmembers class net.nfet.printing.** { *; }
 -dontwarn net.nfet.printing.**
 
+# Flutter deferred components optional Play Core references
+-dontwarn com.google.android.play.core.**
+

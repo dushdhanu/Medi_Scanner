@@ -129,7 +129,20 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
             '${m.instructionsEn}. ${m.mealTiming}. Duration ${m.duration}. '
             '${m.foodAdviceEn ?? ""} ${m.specialPrecautions ?? ""}';
 
-    await _ttsService.speak(text: text, isSinhala: _isSinhala);
+    final notice = await _ttsService.speak(text: text, isSinhala: _isSinhala);
+    if (notice != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            notice,
+            style: AppTheme.sinhalaText(fontSize: 12, color: Colors.white),
+          ),
+          backgroundColor: AppTheme.buttonColor,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 6),
+        ),
+      );
+    }
   }
 
   /// Evaluate Allergy Guard for a single prescribed medicine
@@ -328,7 +341,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
               _isSinhala
                   ? 'සියලුම ඖෂධ මාත්‍රා $totalAlarmsScheduled ක් සඳහා මතක් කිරීම් (Reminders) සක්‍රිය කරන ලදී. ඒවා ඔබගේ Today\'s Schedule සහ Medicine Vault එකටද සුරකින ලදී.'
                   : 'Successfully scheduled $totalAlarmsScheduled daily alarms for ${selected.length} medications and saved them to Today\'s Schedule & Medicine Vault.',
-              style: GoogleFonts.notoSansSinhala(fontSize: 13.5),
+              style: AppTheme.sinhalaText(fontSize: 13.5),
             ),
             const SizedBox(height: 12),
             Container(
@@ -439,7 +452,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
         title: Text(
           _isSinhala ? 'වෛද්‍ය බෙහෙත් තුණ්ඩු කියවනය' : 'Doctor Prescription Reader',
           style: (_isSinhala
-                  ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w800)
+                  ? AppTheme.sinhalaText(fontWeight: FontWeight.w800)
                   : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800))
               .copyWith(fontSize: 16.5),
         ),
@@ -530,7 +543,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
                             const SizedBox(height: 3),
                             Text(
                               '${_medicines.length} ${_isSinhala ? "ඖෂධ හඳුනාගන්නා ලදී" : "Medicines Deciphered"} • ${res.prescriptionDate ?? "Recent"}',
-                              style: GoogleFonts.notoSansSinhala(
+                              style: AppTheme.sinhalaText(
                                 fontSize: 12,
                                 color: primary,
                                 fontWeight: FontWeight.w700,
@@ -595,7 +608,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
                               _isSinhala
                                   ? 'බෙහෙත් තුණ්ඩුව හඬින් කියවන්න'
                                   : 'Listen to Full Prescription',
-                              style: GoogleFonts.notoSansSinhala(
+                              style: AppTheme.sinhalaText(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
                                 color: AppTheme.getTextPrimary(isDark),
@@ -605,7 +618,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
                               _isSinhala
                                   ? 'සියලු ඖෂධ, භාවිතයන් සහ මාත්‍රා හඬින් අහන්න'
                                   : 'Voice reader for all drugs, uses & dosages',
-                              style: GoogleFonts.notoSansSinhala(
+                              style: AppTheme.sinhalaText(
                                 fontSize: 10.5,
                                 color: AppTheme.getTextSecondary(isDark),
                               ),
@@ -625,14 +638,31 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        onPressed: () {
+                        onPressed: () async {
+                          final messenger = ScaffoldMessenger.of(context);
                           if (_ttsService.isSpeaking) {
-                            _ttsService.stop();
+                            await _ttsService.stop();
                           } else {
-                            _ttsService.speak(
+                            final notice = await _ttsService.speak(
                               text: _buildFullPrescriptionSpeech(),
                               isSinhala: _isSinhala,
                             );
+                            if (notice != null && mounted) {
+                              messenger.showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    notice,
+                                    style: AppTheme.sinhalaText(
+                                      fontSize: 12,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  backgroundColor: AppTheme.buttonColor,
+                                  behavior: SnackBarBehavior.floating,
+                                  duration: const Duration(seconds: 6),
+                                ),
+                              );
+                            }
                           }
                         },
                         icon: Icon(
@@ -689,7 +719,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
                                 _isSinhala
                                     ? '✨ බෙහෙත් තුණ්ඩුවෙන් පෙත්ත තහවුරු කිරීම'
                                     : '✨ Loose Pill Cross-Match Result',
-                                style: GoogleFonts.notoSansSinhala(
+                                style: AppTheme.sinhalaText(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w800,
                                   color: const Color(0xFF16A34A),
@@ -702,7 +732,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
                                         res.pillMatchSummaryEn!)
                                     : (res.pillMatchSummaryEn ??
                                         res.pillMatchSummarySi!),
-                                style: GoogleFonts.notoSansSinhala(
+                                style: AppTheme.sinhalaText(
                                   fontSize: 12,
                                   height: 1.4,
                                   color: AppTheme.getTextPrimary(isDark),
@@ -733,7 +763,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
                           _isSinhala
                               ? 'සියල්ල තෝරන්න (Select All)'
                               : 'Select All for Reminders',
-                          style: GoogleFonts.notoSansSinhala(
+                          style: AppTheme.sinhalaText(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: AppTheme.getTextPrimary(isDark),
@@ -790,7 +820,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
                               _isSinhala
                                   ? 'සමස්ත වෛද්‍ය උපදෙස් (Clinical Notes)'
                                   : 'Overall Clinical Guidance',
-                              style: GoogleFonts.notoSansSinhala(
+                              style: AppTheme.sinhalaText(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
                                 color: primary,
@@ -801,7 +831,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
                         const SizedBox(height: 6),
                         Text(
                           _isSinhala ? res.clinicalNotesSi : res.clinicalNotesEn,
-                          style: GoogleFonts.notoSansSinhala(
+                          style: AppTheme.sinhalaText(
                             fontSize: 12,
                             height: 1.45,
                             color: AppTheme.getTextPrimary(isDark),
@@ -857,7 +887,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
                         : (_isSinhala
                             ? '1-Tap සියලු මාත්‍රා මතක් කිරීම් සකසන්න'
                             : '1-Tap Schedule All Dose Alarms'),
-                    style: GoogleFonts.notoSansSinhala(
+                    style: AppTheme.sinhalaText(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                     ),
@@ -922,7 +952,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
                 _isSinhala
                     ? '✨ ඔබ ස්කෑන් කළ පෙත්තට ගැලපෙන ඖෂධය'
                     : '✨ MATCHED TO YOUR SCANNED PILL',
-                style: GoogleFonts.notoSansSinhala(
+                style: AppTheme.sinhalaText(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
@@ -1002,7 +1032,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
               child: Text(
                 '🚨 ${_activeProfile.nameSi} (${_activeProfile.nameEn}): '
                 '${allergyReport.matches.map((m) => _isSinhala ? m.titleSi : m.titleEn).join(" • ")}',
-                style: GoogleFonts.notoSansSinhala(
+                style: AppTheme.sinhalaText(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
                   color: const Color(0xFFDC2626),
@@ -1035,7 +1065,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
                     Expanded(
                       child: Text(
                         _isSinhala ? med.instructionsSi : med.instructionsEn,
-                        style: GoogleFonts.notoSansSinhala(
+                        style: AppTheme.sinhalaText(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           color: AppTheme.getTextPrimary(isDark),
@@ -1155,7 +1185,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
       ),
       child: Text(
         text,
-        style: GoogleFonts.notoSansSinhala(
+        style: AppTheme.sinhalaText(
           fontSize: 10.5,
           fontWeight: FontWeight.w700,
           color: isDark ? Colors.white.withValues(alpha: 0.92) : color,
@@ -1180,7 +1210,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
             const SizedBox(width: 6),
             Text(
               title,
-              style: GoogleFonts.notoSansSinhala(
+              style: AppTheme.sinhalaText(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w800,
                 color: color,
@@ -1193,7 +1223,7 @@ class _PrescriptionResultScreenState extends State<PrescriptionResultScreen> {
           padding: const EdgeInsets.only(left: 21),
           child: Text(
             body,
-            style: GoogleFonts.notoSansSinhala(
+            style: AppTheme.sinhalaText(
               fontSize: 11.5,
               height: 1.4,
               color: AppTheme.getTextPrimary(isDark),

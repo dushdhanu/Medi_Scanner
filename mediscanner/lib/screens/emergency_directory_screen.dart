@@ -1,3 +1,4 @@
+import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -98,7 +99,7 @@ class EmergencyDirectoryScreen extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         'අධික මාත්‍රාවක් හෝ හදිසි අසාත්මිකතාවයක් ඇතිවුවහොත් වහාම පහත අංක අමතන්න.',
-                        style: GoogleFonts.notoSansSinhala(
+                        style: AppTheme.sinhalaText(
                           fontSize: 12,
                           color: isDark ? const Color(0xFFFFCDD2) : const Color(0xFF880E4F),
                         ),

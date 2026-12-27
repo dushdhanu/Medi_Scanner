@@ -120,7 +120,7 @@ class _FamilyHealthProfileSheetState extends State<FamilyHealthProfileSheet> {
         content: Text(
           '🛡️ ${activeProfile.nameEn} (${activeProfile.nameSi}) Health Guard saved! '
           '(${_selectedAllergies.length} allergies, ${_selectedConditions.length} conditions)',
-          style: GoogleFonts.notoSansSinhala(fontSize: 12.5, color: Colors.white),
+          style: AppTheme.sinhalaText(fontSize: 12.5, color: Colors.white),
         ),
       ),
     );
@@ -214,7 +214,7 @@ class _FamilyHealthProfileSheetState extends State<FamilyHealthProfileSheet> {
                               ),
                               Text(
                                 'අසාත්මිකතා සහ රෝග ආරක්ෂක පැතිකඩ',
-                                style: GoogleFonts.notoSansSinhala(
+                                style: AppTheme.sinhalaText(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
                                   color: primary,
@@ -260,7 +260,7 @@ class _FamilyHealthProfileSheetState extends State<FamilyHealthProfileSheet> {
                             ),
                             label: Text(
                               '${p.nameEn} (${p.nameSi})',
-                              style: GoogleFonts.notoSansSinhala(
+                              style: AppTheme.sinhalaText(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: isSelected
@@ -343,7 +343,7 @@ class _FamilyHealthProfileSheetState extends State<FamilyHealthProfileSheet> {
                                   ),
                                   label: Text(
                                     '${item['en']} • ${item['si']}',
-                                    style: GoogleFonts.notoSansSinhala(
+                                    style: AppTheme.sinhalaText(
                                       fontSize: 11.5,
                                       fontWeight: selected
                                           ? FontWeight.w700
@@ -466,7 +466,7 @@ class _FamilyHealthProfileSheetState extends State<FamilyHealthProfileSheet> {
                                   ),
                                   label: Text(
                                     '${item['en']} • ${item['si']}',
-                                    style: GoogleFonts.notoSansSinhala(
+                                    style: AppTheme.sinhalaText(
                                       fontSize: 11.5,
                                       fontWeight: selected
                                           ? FontWeight.w700
@@ -591,7 +591,7 @@ class _FamilyHealthProfileSheetState extends State<FamilyHealthProfileSheet> {
                             : const Icon(Icons.verified_user_rounded),
                         label: Text(
                           'Save Safety Profile • ආරක්ෂක පැතිකඩ සුරකින්න',
-                          style: GoogleFonts.notoSansSinhala(
+                          style: AppTheme.sinhalaText(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
                           ),
@@ -631,7 +631,7 @@ class _FamilyHealthProfileSheetState extends State<FamilyHealthProfileSheet> {
               ),
               Text(
                 titleSi,
-                style: GoogleFonts.notoSansSinhala(
+                style: AppTheme.sinhalaText(
                   fontSize: 11,
                   color: AppTheme.getTextSecondary(isDark),
                 ),

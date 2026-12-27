@@ -81,7 +81,7 @@ class _AccountScreenState extends State<AccountScreen> {
               title: Text(
                 isSi ? 'ගිණුම සංස්කරණය කරන්න' : 'Edit Profile',
                 style: (isSi
-                        ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w800)
+                        ? AppTheme.sinhalaText(fontWeight: FontWeight.w800)
                         : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800))
                     .copyWith(fontSize: 16),
               ),
@@ -125,7 +125,7 @@ class _AccountScreenState extends State<AccountScreen> {
                     Text(
                       isSi ? 'රුධිර වර්ගය' : 'Blood Group',
                       style: (isSi
-                              ? GoogleFonts.notoSansSinhala(
+                              ? AppTheme.sinhalaText(
                                   fontWeight: FontWeight.w700)
                               : GoogleFonts.plusJakartaSans(
                                   fontWeight: FontWeight.w700))
@@ -222,7 +222,7 @@ class _AccountScreenState extends State<AccountScreen> {
               title: Text(
                 isSi ? 'මුරපදය වෙනස් කරන්න' : 'Change Password',
                 style: (isSi
-                        ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w800)
+                        ? AppTheme.sinhalaText(fontWeight: FontWeight.w800)
                         : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800))
                     .copyWith(fontSize: 16),
               ),
@@ -344,7 +344,7 @@ class _AccountScreenState extends State<AccountScreen> {
         title: Text(
           isSi ? 'ගිණුමෙන් ඉවත් වන්නද?' : 'Sign Out?',
           style: (isSi
-                  ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w800)
+                  ? AppTheme.sinhalaText(fontWeight: FontWeight.w800)
                   : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800))
               .copyWith(fontSize: 16),
         ),
@@ -353,7 +353,7 @@ class _AccountScreenState extends State<AccountScreen> {
               ? 'ඔබ සුරකින ලද ඖෂධ, මතක් කිරීම් සහ පවුලේ පැතිකඩ මෙම දුරකථනයේ ආරක්ෂිතව පවතී.'
               : 'Your saved medicines, reminders, and family profiles remain safe on this device.',
           style: (isSi
-                  ? GoogleFonts.notoSansSinhala()
+                  ? AppTheme.sinhalaText()
                   : GoogleFonts.plusJakartaSans())
               .copyWith(fontSize: 13),
         ),
@@ -422,7 +422,7 @@ class _AccountScreenState extends State<AccountScreen> {
         title: Text(
           isSi ? 'මගේ ගිණුම' : 'My Account',
           style: (isSi
-                  ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w800)
+                  ? AppTheme.sinhalaText(fontWeight: FontWeight.w800)
                   : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800))
               .copyWith(fontSize: 17),
         ),
@@ -441,7 +441,7 @@ class _AccountScreenState extends State<AccountScreen> {
                     const SizedBox(height: 12),
                     Text(
                       isSi ? 'තවම පිවිසී නැත' : 'Not signed in yet',
-                      style: GoogleFonts.notoSansSinhala(
+                      style: AppTheme.sinhalaText(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
                       ),
@@ -575,7 +575,7 @@ class _AccountScreenState extends State<AccountScreen> {
                                   ? 'සාමාජිකත්වය: ${_formatDate(user.createdAt)}'
                                   : 'Member since ${_formatDate(user.createdAt)}',
                               style: (isSi
-                                      ? GoogleFonts.notoSansSinhala()
+                                      ? AppTheme.sinhalaText()
                                       : GoogleFonts.plusJakartaSans())
                                   .copyWith(
                                 fontSize: 11,
@@ -684,7 +684,7 @@ class _AccountScreenState extends State<AccountScreen> {
                                   Text(
                                     isSi ? 'යෙදුම් භාෂාව' : 'App Language',
                                     style: (isSi
-                                            ? GoogleFonts.notoSansSinhala(
+                                            ? AppTheme.sinhalaText(
                                                 fontWeight: FontWeight.w700)
                                             : GoogleFonts.plusJakartaSans(
                                                 fontWeight: FontWeight.w700))
@@ -696,7 +696,7 @@ class _AccountScreenState extends State<AccountScreen> {
                                   Text(
                                     isSi ? 'සිංහල මාධ්‍යය' : 'English Medium',
                                     style: (isSi
-                                            ? GoogleFonts.notoSansSinhala()
+                                            ? AppTheme.sinhalaText()
                                             : GoogleFonts.plusJakartaSans())
                                         .copyWith(
                                       fontSize: 11,
@@ -828,7 +828,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   label: Text(
                     isSi ? 'ගිණුමෙන් ඉවත් වන්න' : 'Sign Out',
                     style: (isSi
-                            ? GoogleFonts.notoSansSinhala(
+                            ? AppTheme.sinhalaText(
                                 fontWeight: FontWeight.w800)
                             : GoogleFonts.plusJakartaSans(
                                 fontWeight: FontWeight.w800))
@@ -892,7 +892,7 @@ class _AccountScreenState extends State<AccountScreen> {
             label,
             textAlign: TextAlign.center,
             style: (isSi
-                    ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w600)
+                    ? AppTheme.sinhalaText(fontWeight: FontWeight.w600)
                     : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600))
                 .copyWith(
               fontSize: 10.5,
@@ -925,7 +925,7 @@ class _AccountScreenState extends State<AccountScreen> {
       title: Text(
         title,
         style: (isSi
-                ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w700)
+                ? AppTheme.sinhalaText(fontWeight: FontWeight.w700)
                 : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700))
             .copyWith(
           fontSize: 13.5,
@@ -935,7 +935,7 @@ class _AccountScreenState extends State<AccountScreen> {
       subtitle: Text(
         subtitle,
         style: (isSi
-                ? GoogleFonts.notoSansSinhala()
+                ? AppTheme.sinhalaText()
                 : GoogleFonts.plusJakartaSans())
             .copyWith(
           fontSize: 11,

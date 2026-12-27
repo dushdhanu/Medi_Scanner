@@ -1,3 +1,4 @@
+import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -89,7 +90,7 @@ class MedicalTermsOnboardingModal extends StatelessWidget {
                     ),
                     Text(
                       'වෛද්‍යමය භාවිත නියමයන් සහ වගකීම් ප්‍රකාශය',
-                      style: GoogleFonts.notoSansSinhala(
+                      style: AppTheme.sinhalaText(
                         fontSize: 11.5,
                         color: const Color(0xFF2563EB),
                         fontWeight: FontWeight.w600,

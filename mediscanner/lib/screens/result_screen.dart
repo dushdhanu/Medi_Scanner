@@ -95,9 +95,9 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
     try {
       final XFile? file = await _picker.pickImage(
         source: source,
-        maxWidth: 1800,
-        maxHeight: 1800,
-        imageQuality: 90,
+        maxWidth: 1280,
+        maxHeight: 1280,
+        imageQuality: 78,
       );
       if (file == null) return;
 
@@ -171,7 +171,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                     count == 0 
                       ? 'ඖෂධ අවසන්! කරුණාකර ෆාමසියකින් ලබා ගන්න.'
                       : 'අවධානයයි: ඉතිරිව ඇත්තේ පෙති $count පමණි. Refill එකක් ලබා ගන්න.',
-                    style: GoogleFonts.notoSansSinhala(fontSize: 12.5),
+                    style: AppTheme.sinhalaText(fontSize: 12.5),
                   ),
                 ),
               ],
@@ -486,7 +486,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                                     const SizedBox(width: 6),
                                     Text(
                                       'සිංහල (Sinhala)',
-                                      style: GoogleFonts.notoSansSinhala(
+                                      style: AppTheme.sinhalaText(
                                         fontWeight: FontWeight.bold,
                                         fontSize: 13.5,
                                       ),
@@ -765,7 +765,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                     isSinhala
                         ? '${profile.nameSi} සඳහා අසාත්මිකතා ආරක්ෂකය සකසන්න'
                         : 'Enable Allergy Guard for ${profile.nameEn}',
-                    style: GoogleFonts.notoSansSinhala(
+                    style: AppTheme.sinhalaText(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                       color: AppTheme.getTextPrimary(isDark),
@@ -775,7 +775,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                     isSinhala
                         ? 'අසාත්මිකතා / රෝග සටහන් කළ විට අවදානම් ඖෂධ ස්වයංක්‍රීයව හඳුනාගනී'
                         : 'Save allergies or chronic conditions to auto-detect conflicts.',
-                    style: GoogleFonts.notoSansSinhala(
+                    style: AppTheme.sinhalaText(
                       fontSize: 10.5,
                       color: AppTheme.getTextSecondary(isDark),
                     ),
@@ -820,7 +820,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                     isSinhala
                         ? 'ආරක්ෂිතයි • ${profile.nameSi} ගේ අසාත්මිකතා සමඟ ගැටුමක් නැත'
                         : 'Profile Safe • No conflicts for ${profile.nameEn}',
-                    style: GoogleFonts.notoSansSinhala(
+                    style: AppTheme.sinhalaText(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                       color: safeColor,
@@ -901,7 +901,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                     ),
                     Text(
                       '${profile.nameSi} (${profile.nameEn}) සඳහා අවදානම් ගැටුම් ${report.matches.length}ක් හමුවිය!',
-                      style: GoogleFonts.notoSansSinhala(
+                      style: AppTheme.sinhalaText(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                         color: AppTheme.getTextPrimary(isDark),
@@ -942,7 +942,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                 children: [
                   Text(
                     isSinhala ? match.titleSi : match.titleEn,
-                    style: GoogleFonts.notoSansSinhala(
+                    style: AppTheme.sinhalaText(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
                       color: alertColor,
@@ -951,7 +951,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                   const SizedBox(height: 3),
                   Text(
                     isSinhala ? match.explanationSi : match.explanationEn,
-                    style: GoogleFonts.notoSansSinhala(
+                    style: AppTheme.sinhalaText(
                       fontSize: 11.5,
                       height: 1.4,
                       color: AppTheme.getTextPrimary(isDark),
@@ -1235,7 +1235,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                           ? '⚠️ පෙත්ත 100% තහවුරු කළ නොහැක'
                           : '⚠️ Pill Not 100% Confirmed',
                       style: (isSi
-                              ? GoogleFonts.notoSansSinhala(
+                              ? AppTheme.sinhalaText(
                                   fontWeight: FontWeight.w800)
                               : GoogleFonts.plusJakartaSans(
                                   fontWeight: FontWeight.w800))
@@ -1250,7 +1250,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                           ? 'මෙම ඖෂධය/පෙත්ත ඡායාරූපයෙන් පමණක් 100% නිවැරදිව හඳුනාගැනීමට අපහසුයි. සැක සහිත පෙති කිසිවිටෙකත් තහවුරු නොකර ගැනීමෙන් වළකින්න!\nකරුණාකර මෙයට අදාළ වෛද්‍ය බෙහෙත් තුණ්ඩුව ලබා දෙන්න — අපි බෙහෙත් තුණ්ඩුව කියවා මෙම පෙත්ත නිවැරදිව හඳුනාගෙන සියලු විස්තර ලබා දෙන්නම්.'
                           : 'This pill/medicine cannot be 100% verified from the photo alone. Never take an unconfirmed tablet!\nPlease upload the related Doctor\'s Prescription — we will read the prescription and cross-match your pill safely.',
                       style: (isSi
-                              ? GoogleFonts.notoSansSinhala()
+                              ? AppTheme.sinhalaText()
                               : GoogleFonts.plusJakartaSans())
                           .copyWith(
                         fontSize: 11.5,
@@ -1307,7 +1307,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                     label: Text(
                       isSi ? 'බෙහෙත් තුණ්ඩුව ගන්න' : 'Scan Prescription',
                       style: (isSi
-                              ? GoogleFonts.notoSansSinhala(
+                              ? AppTheme.sinhalaText(
                                   fontWeight: FontWeight.w700)
                               : GoogleFonts.plusJakartaSans(
                                   fontWeight: FontWeight.w700))
@@ -1330,7 +1330,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                     label: Text(
                       isSi ? 'ගැලරියෙන් දෙන්න' : 'Upload Rx',
                       style: (isSi
-                              ? GoogleFonts.notoSansSinhala(
+                              ? AppTheme.sinhalaText(
                                   fontWeight: FontWeight.w700)
                               : GoogleFonts.plusJakartaSans(
                                   fontWeight: FontWeight.w700))
@@ -1541,7 +1541,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
         Text(
           value,
           style: (isSinhala
-                  ? GoogleFonts.notoSansSinhala(
+                  ? AppTheme.sinhalaText(
                       fontWeight: isHighlight ? FontWeight.bold : FontWeight.w500,
                     )
                   : GoogleFonts.plusJakartaSans(
@@ -1606,14 +1606,30 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                 size: 20,
                 color: Colors.white,
               ),
-              onPressed: () {
+              onPressed: () async {
                 if (isPlaying) {
-                  _ttsService.stop();
+                  await _ttsService.stop();
                 } else {
-                  _ttsService.speak(
+                  final notice = await _ttsService.speak(
                     text: speechBuffer.toString(),
                     isSinhala: isSinhala,
                   );
+                  if (notice != null && mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          notice,
+                          style: AppTheme.sinhalaText(
+                            fontSize: 12,
+                            color: Colors.white,
+                          ),
+                        ),
+                        backgroundColor: const Color(0xFF2563EB),
+                        behavior: SnackBarBehavior.floating,
+                        duration: const Duration(seconds: 6),
+                      ),
+                    );
+                  }
                 }
               },
             ),
@@ -1628,7 +1644,7 @@ class _ResultScreenState extends State<ResultScreen> with SingleTickerProviderSt
                       ? (isSinhala ? 'හඬින් කියවමින් පවතී...' : 'Reading aloud...')
                       : (isSinhala ? 'හඬින් අසන්න (Audio Voice Reader)' : 'Audio Voice Reader'),
                   style: (isSinhala
-                          ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.bold)
+                          ? AppTheme.sinhalaText(fontWeight: FontWeight.bold)
                           : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold))
                       .copyWith(
                     fontSize: 13,

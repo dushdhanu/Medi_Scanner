@@ -1,3 +1,4 @@
+import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -56,7 +57,7 @@ class MedicalDisclaimerBanner extends StatelessWidget {
                 Text(
                   title,
                   style: (isSinhala
-                          ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.bold)
+                          ? AppTheme.sinhalaText(fontWeight: FontWeight.bold)
                           : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold))
                       .copyWith(
                     color: isDark ? const Color(0xFFFFCC80) : const Color(0xFFBF360C),
@@ -67,7 +68,7 @@ class MedicalDisclaimerBanner extends StatelessWidget {
                 Text(
                   message,
                   style: (isSinhala
-                          ? GoogleFonts.notoSansSinhala()
+                          ? AppTheme.sinhalaText()
                           : GoogleFonts.plusJakartaSans())
                       .copyWith(
                     color: isDark ? const Color(0xFFFFE0B2) : const Color(0xFF4E342E),

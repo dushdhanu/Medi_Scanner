@@ -83,12 +83,50 @@ class AppTheme {
     );
   }
 
-  static ThemeData lightTheme() {
-    final baseTextTheme = GoogleFonts.plusJakartaSansTextTheme();
+  /// Clean, non-overlapping Sinhala typography using bundled NotoSansSinhala
+  /// (letterSpacing: 0.0 and generous line height prevent Sinhala pillam/kombuwa overlap).
+  static TextStyle sinhalaText({
+    double? fontSize,
+    FontWeight? fontWeight,
+    Color? color,
+    double? height,
+    double? letterSpacing,
+    TextDecoration? decoration,
+    FontStyle? fontStyle,
+  }) {
+    // Clamp w600/w800/w900 to w700 to match bundled NotoSansSinhala-Bold.ttf cleanly
+    // and prevent Skia synthetic bold distortion on complex Sinhala conjuncts.
+    final safeWeight =
+        (fontWeight != null && fontWeight.value >= FontWeight.w600.value)
+            ? FontWeight.w700
+            : FontWeight.w400;
+    return TextStyle(
+      fontFamily: 'NotoSansSinhala',
+      fontSize: fontSize,
+      fontWeight: safeWeight,
+      color: color,
+      height: (height == null || height < 1.38) ? 1.46 : height,
+      letterSpacing: 0.0,
+      decoration: decoration,
+      fontStyle: fontStyle,
+    );
+  }
+
+  static ThemeData lightTheme({bool isSinhala = false}) {
+    final baseTextTheme = isSinhala
+        ? ThemeData.light().textTheme.apply(fontFamily: 'NotoSansSinhala')
+        : GoogleFonts.plusJakartaSansTextTheme();
+    TextStyle titleFont(FontWeight weight, Color color) => isSinhala
+        ? sinhalaText(fontWeight: weight, color: color, height: 1.45)
+        : GoogleFonts.plusJakartaSans(fontWeight: weight, color: color);
+    TextStyle bodyFont(FontWeight weight, Color color) => isSinhala
+        ? sinhalaText(fontWeight: weight, color: color, height: 1.5)
+        : GoogleFonts.plusJakartaSans(fontWeight: weight, color: color);
 
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
+      fontFamily: isSinhala ? 'NotoSansSinhala' : null,
       colorScheme: ColorScheme.fromSeed(
         seedColor: primaryColor,
         brightness: Brightness.light,
@@ -99,30 +137,12 @@ class AppTheme {
       ),
       scaffoldBackgroundColor: surfaceLight,
       textTheme: baseTextTheme.copyWith(
-        displaySmall: GoogleFonts.plusJakartaSans(
-          fontWeight: FontWeight.w700,
-          color: const Color(0xFF16233B),
-        ),
-        headlineMedium: GoogleFonts.plusJakartaSans(
-          fontWeight: FontWeight.w700,
-          color: const Color(0xFF16233B),
-        ),
-        titleLarge: GoogleFonts.plusJakartaSans(
-          fontWeight: FontWeight.w700,
-          color: const Color(0xFF16233B),
-        ),
-        titleMedium: GoogleFonts.plusJakartaSans(
-          fontWeight: FontWeight.w600,
-          color: const Color(0xFF16233B),
-        ),
-        bodyLarge: GoogleFonts.plusJakartaSans(
-          fontWeight: FontWeight.w400,
-          color: const Color(0xFF1E293B),
-        ),
-        bodyMedium: GoogleFonts.plusJakartaSans(
-          fontWeight: FontWeight.w400,
-          color: const Color(0xFF475569),
-        ),
+        displaySmall: titleFont(FontWeight.w700, const Color(0xFF16233B)),
+        headlineMedium: titleFont(FontWeight.w700, const Color(0xFF16233B)),
+        titleLarge: titleFont(FontWeight.w700, const Color(0xFF16233B)),
+        titleMedium: titleFont(FontWeight.w600, const Color(0xFF16233B)),
+        bodyLarge: bodyFont(FontWeight.w400, const Color(0xFF1E293B)),
+        bodyMedium: bodyFont(FontWeight.w400, const Color(0xFF475569)),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: surfaceLight,
@@ -181,13 +201,21 @@ class AppTheme {
     );
   }
 
-  static ThemeData darkTheme() {
-    final baseTextTheme =
-        GoogleFonts.plusJakartaSansTextTheme(ThemeData.dark().textTheme);
+  static ThemeData darkTheme({bool isSinhala = false}) {
+    final baseTextTheme = isSinhala
+        ? ThemeData.dark().textTheme.apply(fontFamily: 'NotoSansSinhala')
+        : GoogleFonts.plusJakartaSansTextTheme(ThemeData.dark().textTheme);
+    TextStyle titleFont(FontWeight weight, Color color) => isSinhala
+        ? sinhalaText(fontWeight: weight, color: color, height: 1.45)
+        : GoogleFonts.plusJakartaSans(fontWeight: weight, color: color);
+    TextStyle bodyFont(FontWeight weight, Color color) => isSinhala
+        ? sinhalaText(fontWeight: weight, color: color, height: 1.5)
+        : GoogleFonts.plusJakartaSans(fontWeight: weight, color: color);
 
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
+      fontFamily: isSinhala ? 'NotoSansSinhala' : null,
       colorScheme: ColorScheme.fromSeed(
         seedColor: primaryLight,
         brightness: Brightness.dark,
@@ -198,30 +226,12 @@ class AppTheme {
       ),
       scaffoldBackgroundColor: surfaceDark,
       textTheme: baseTextTheme.copyWith(
-        displaySmall: GoogleFonts.plusJakartaSans(
-          fontWeight: FontWeight.w700,
-          color: const Color(0xFFF3F6FF),
-        ),
-        headlineMedium: GoogleFonts.plusJakartaSans(
-          fontWeight: FontWeight.w700,
-          color: const Color(0xFFF3F6FF),
-        ),
-        titleLarge: GoogleFonts.plusJakartaSans(
-          fontWeight: FontWeight.w700,
-          color: const Color(0xFFF3F6FF),
-        ),
-        titleMedium: GoogleFonts.plusJakartaSans(
-          fontWeight: FontWeight.w600,
-          color: const Color(0xFFF3F6FF),
-        ),
-        bodyLarge: GoogleFonts.plusJakartaSans(
-          fontWeight: FontWeight.w400,
-          color: const Color(0xFFE6ECF8),
-        ),
-        bodyMedium: GoogleFonts.plusJakartaSans(
-          fontWeight: FontWeight.w400,
-          color: const Color(0xFFC2CEE6),
-        ),
+        displaySmall: titleFont(FontWeight.w700, const Color(0xFFF3F6FF)),
+        headlineMedium: titleFont(FontWeight.w700, const Color(0xFFF3F6FF)),
+        titleLarge: titleFont(FontWeight.w700, const Color(0xFFF3F6FF)),
+        titleMedium: titleFont(FontWeight.w600, const Color(0xFFF3F6FF)),
+        bodyLarge: bodyFont(FontWeight.w400, const Color(0xFFE6ECF8)),
+        bodyMedium: bodyFont(FontWeight.w400, const Color(0xFFC2CEE6)),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: surfaceDark,

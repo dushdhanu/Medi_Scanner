@@ -1,3 +1,4 @@
+import '../theme/app_theme.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -99,7 +100,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 children: [
                   Text(
                     'ඖෂධ එකතුව ඇඟිලි සලකුණෙන් (Fingerprint) හෝ Face ID මඟින් අගුළු ලා ආරක්ෂා කරන්න.',
-                    style: GoogleFonts.notoSansSinhala(fontSize: 13),
+                    style: AppTheme.sinhalaText(fontSize: 13),
                   ),
                   const SizedBox(height: 16),
                   SwitchListTile(
@@ -506,7 +507,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                   const SizedBox(height: 4),
                                   Text(
                                     'ස්කෑන් කළ ඖෂධ මෙහි සුරැකෙනු ඇත.',
-                                    style: GoogleFonts.notoSansSinhala(
+                                    style: AppTheme.sinhalaText(
                                       fontSize: 12,
                                       color: isDark ? const Color(0xFF6B7A7A) : const Color(0xFF94A3B8),
                                     ),
@@ -553,7 +554,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             Text(
               'පෞද්ගලික වෛද්‍ය දත්ත ආරක්ෂා කිරීම සඳහා ඇඟිලි සලකුණෙන් අගුළු හැරිය යුතුය.',
               textAlign: TextAlign.center,
-              style: GoogleFonts.notoSansSinhala(fontSize: 13, color: Colors.grey[600]),
+              style: AppTheme.sinhalaText(fontSize: 13, color: Colors.grey[600]),
             ),
             const SizedBox(height: 28),
             ElevatedButton.icon(
@@ -749,7 +750,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       const SizedBox(height: 2),
                       Text(
                         item.sinhala.brandName,
-                        style: GoogleFonts.notoSansSinhala(
+                        style: AppTheme.sinhalaText(
                           fontSize: 12,
                           color: const Color(0xFF2563EB),
                           fontWeight: FontWeight.w600,

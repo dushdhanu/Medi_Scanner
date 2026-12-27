@@ -133,7 +133,7 @@ class _ReminderDialogState extends State<ReminderDialog> {
           widget.isSinhala
               ? 'ඖෂධ මාත්‍රා මතක් කිරීම් ${slots.length}ක් සුරකින ලදී!'
               : '${slots.length} dosage reminder(s) saved to Today\'s Schedule!',
-          style: widget.isSinhala ? GoogleFonts.notoSansSinhala() : null,
+          style: widget.isSinhala ? AppTheme.sinhalaText() : null,
         ),
         backgroundColor: AppTheme.buttonColor,
         behavior: SnackBarBehavior.floating,
@@ -164,7 +164,7 @@ class _ReminderDialogState extends State<ReminderDialog> {
             child: Text(
               widget.isSinhala ? 'මාත්‍රා වේලාවන් සකසන්න' : 'Set Dose Reminders',
               style: (widget.isSinhala
-                      ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.bold)
+                      ? AppTheme.sinhalaText(fontWeight: FontWeight.bold)
                       : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold))
                   .copyWith(fontSize: 16),
             ),

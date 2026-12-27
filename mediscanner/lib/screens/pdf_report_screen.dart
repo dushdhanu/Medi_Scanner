@@ -83,7 +83,7 @@ class _PdfReportScreenState extends State<PdfReportScreen> {
             ),
             Text(
               _isSinhala ? 'සායනික ඖෂධ වාර්තාව' : 'AI Pharmaceutical Summary',
-              style: GoogleFonts.notoSansSinhala(
+              style: AppTheme.sinhalaText(
                 fontSize: 11,
                 color: primaryColor,
                 fontWeight: FontWeight.w600,
@@ -114,7 +114,7 @@ class _PdfReportScreenState extends State<PdfReportScreen> {
                     ),
                     child: Text(
                       'සිංහල',
-                      style: GoogleFonts.notoSansSinhala(
+                      style: AppTheme.sinhalaText(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                         color: _isSinhala
@@ -193,7 +193,7 @@ class _PdfReportScreenState extends State<PdfReportScreen> {
                 _isSinhala
                     ? 'පැහැදිලි PDF වාර්තාව සකසමින් පවතී...'
                     : 'Rendering crystal-clear clinical report...',
-                style: GoogleFonts.notoSansSinhala(
+                style: AppTheme.sinhalaText(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: AppTheme.getTextSecondary(isDark),

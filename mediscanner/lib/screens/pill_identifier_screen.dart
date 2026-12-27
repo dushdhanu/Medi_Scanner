@@ -74,9 +74,9 @@ class _PillIdentifierScreenState extends State<PillIdentifierScreen> {
     try {
       final XFile? file = await _picker.pickImage(
         source: source,
-        maxWidth: 1400,
-        maxHeight: 1400,
-        imageQuality: 85,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 75,
       );
       if (file == null) return;
       final bytes = await file.readAsBytes();
@@ -159,9 +159,9 @@ class _PillIdentifierScreenState extends State<PillIdentifierScreen> {
     try {
       final XFile? file = await _picker.pickImage(
         source: source,
-        maxWidth: 1800,
-        maxHeight: 1800,
-        imageQuality: 90,
+        maxWidth: 1280,
+        maxHeight: 1280,
+        imageQuality: 78,
       );
       if (file == null) return;
 
@@ -251,7 +251,7 @@ class _PillIdentifierScreenState extends State<PillIdentifierScreen> {
               ? 'තනි බෙහෙත් පෙති හඳුනාගැනීම'
               : 'Loose Pill Identifier',
           style: (LanguageService.isSinhala
-                  ? GoogleFonts.notoSansSinhala(fontWeight: FontWeight.w800)
+                  ? AppTheme.sinhalaText(fontWeight: FontWeight.w800)
                   : GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800))
               .copyWith(fontSize: 16.5),
         ),
@@ -298,7 +298,7 @@ class _PillIdentifierScreenState extends State<PillIdentifierScreen> {
                                   ? 'පෙත්තේ අකුරු / අංක පැහැදිලිව පෙනෙන සේ ඡායාරූප ගන්න'
                                   : 'Capture a clear close-up showing any pill markings',
                               style: (LanguageService.isSinhala
-                                      ? GoogleFonts.notoSansSinhala(
+                                      ? AppTheme.sinhalaText(
                                           fontWeight: FontWeight.w800)
                                       : GoogleFonts.plusJakartaSans(
                                           fontWeight: FontWeight.w800))
@@ -313,7 +313,7 @@ class _PillIdentifierScreenState extends State<PillIdentifierScreen> {
                                   ? 'පෙත්තේ අකුරු නැති නම් හෝ 100% තහවුරු කළ නොහැකි නම්, අනතුරු ඇඟවීමක් පෙන්වා වෛද්‍ය බෙහෙත් තුණ්ඩුවෙන් තහවුරු කිරීමට අවස්ථාව ලබා දේ.'
                                   : 'If a loose pill has no printed markings and cannot be 100% confirmed, MedScan AI will show a safety warning and let you verify it with your Doctor\'s Prescription.',
                               style: (LanguageService.isSinhala
-                                      ? GoogleFonts.notoSansSinhala()
+                                      ? AppTheme.sinhalaText()
                                       : GoogleFonts.plusJakartaSans())
                                   .copyWith(
                                 fontSize: 11.5,
@@ -333,7 +333,7 @@ class _PillIdentifierScreenState extends State<PillIdentifierScreen> {
                 // Step 1: Front & Back Pill Photos
                 Text(
                   '1. Capture Pill Photo • පෙත්තේ ඡායාරූපය',
-                  style: GoogleFonts.notoSansSinhala(
+                  style: AppTheme.sinhalaText(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
                     color: AppTheme.getTextPrimary(isDark),
@@ -392,7 +392,7 @@ class _PillIdentifierScreenState extends State<PillIdentifierScreen> {
                 // Step 2: Optional Visual Hints
                 Text(
                   '2. Optional Details (Improves Accuracy) • අමතර විස්තර',
-                  style: GoogleFonts.notoSansSinhala(
+                  style: AppTheme.sinhalaText(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w800,
                     color: AppTheme.getTextPrimary(isDark),
@@ -417,7 +417,7 @@ class _PillIdentifierScreenState extends State<PillIdentifierScreen> {
 
                 Text(
                   'Shape • හැඩය',
-                  style: GoogleFonts.notoSansSinhala(
+                  style: AppTheme.sinhalaText(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: AppTheme.getTextSecondary(isDark),
@@ -434,7 +434,7 @@ class _PillIdentifierScreenState extends State<PillIdentifierScreen> {
                       selectedColor: btnColor,
                       label: Text(
                         item['label']!,
-                        style: GoogleFonts.notoSansSinhala(
+                        style: AppTheme.sinhalaText(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: selected ? Colors.white : null,
@@ -450,7 +450,7 @@ class _PillIdentifierScreenState extends State<PillIdentifierScreen> {
 
                 Text(
                   'Color • පාට',
-                  style: GoogleFonts.notoSansSinhala(
+                  style: AppTheme.sinhalaText(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: AppTheme.getTextSecondary(isDark),
@@ -467,7 +467,7 @@ class _PillIdentifierScreenState extends State<PillIdentifierScreen> {
                       selectedColor: btnColor,
                       label: Text(
                         item['label']!,
-                        style: GoogleFonts.notoSansSinhala(
+                        style: AppTheme.sinhalaText(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: selected ? Colors.white : null,
@@ -483,7 +483,7 @@ class _PillIdentifierScreenState extends State<PillIdentifierScreen> {
 
                 Text(
                   'Score Line • මැද ඉර',
-                  style: GoogleFonts.notoSansSinhala(
+                  style: AppTheme.sinhalaText(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: AppTheme.getTextSecondary(isDark),
@@ -500,7 +500,7 @@ class _PillIdentifierScreenState extends State<PillIdentifierScreen> {
                       selectedColor: btnColor,
                       label: Text(
                         item['label']!,
-                        style: GoogleFonts.notoSansSinhala(
+                        style: AppTheme.sinhalaText(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: selected ? Colors.white : null,
@@ -534,7 +534,7 @@ class _PillIdentifierScreenState extends State<PillIdentifierScreen> {
                           ? 'මේ පෙත්ත හඳුනාගන්න'
                           : 'Identify This Pill',
                       style: (LanguageService.isSinhala
-                              ? GoogleFonts.notoSansSinhala(
+                              ? AppTheme.sinhalaText(
                                   fontWeight: FontWeight.w800)
                               : GoogleFonts.plusJakartaSans(
                                   fontWeight: FontWeight.w800))
@@ -567,7 +567,7 @@ class _PillIdentifierScreenState extends State<PillIdentifierScreen> {
                           Expanded(
                             child: Text(
                               'පෙත්තේ අකුරු නැද්ද? වෛද්‍ය බෙහෙත් තුණ්ඩුවෙන් තහවුරු කරන්න!',
-                              style: GoogleFonts.notoSansSinhala(
+                              style: AppTheme.sinhalaText(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w800,
                                 color: AppTheme.getTextPrimary(isDark),
@@ -657,7 +657,7 @@ class _PillIdentifierScreenState extends State<PillIdentifierScreen> {
                       Text(
                         _statusMessage,
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.notoSansSinhala(
+                        style: AppTheme.sinhalaText(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: AppTheme.getTextPrimary(isDark),
@@ -720,7 +720,7 @@ class _PillIdentifierScreenState extends State<PillIdentifierScreen> {
                             Text(
                               subtitle,
                               textAlign: TextAlign.center,
-                              style: GoogleFonts.notoSansSinhala(
+                              style: AppTheme.sinhalaText(
                                 fontSize: 10.5,
                                 color: AppTheme.getTextSecondary(isDark),
                                 fontWeight: FontWeight.w600,
