@@ -106,7 +106,6 @@ class AppTheme {
       fontWeight: safeWeight,
       color: color,
       height: (height == null || height < 1.38) ? 1.46 : height,
-      letterSpacing: 0.0,
       decoration: decoration,
       fontStyle: fontStyle,
     );

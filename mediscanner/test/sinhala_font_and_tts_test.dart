@@ -15,7 +15,7 @@ void main() {
 
       expect(style.fontFamily, 'NotoSansSinhala');
       expect(style.fontWeight, FontWeight.w700);
-      expect(style.letterSpacing, 0.0);
+      expect(style.letterSpacing, isNull);
       expect(style.height, greaterThanOrEqualTo(1.45));
     });
 
