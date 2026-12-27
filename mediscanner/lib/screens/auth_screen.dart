@@ -196,21 +196,35 @@ class _AuthScreenState extends State<AuthScreen> {
                     Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.all(9),
+                          width: 40,
+                          height: 40,
+                          clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFF1D4ED8), Color(0xFF60A5FA)],
-                            ),
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(13),
                             border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.75),
-                              width: 1.3,
+                              color: Colors.white.withValues(alpha: 0.85),
+                              width: 1.4,
                             ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF2563EB)
+                                    .withValues(alpha: 0.25),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
                           ),
-                          child: const Icon(
-                            Icons.document_scanner_rounded,
-                            color: Colors.white,
-                            size: 20,
+                          child: Image.asset(
+                            'assets/icon/app_icon.png',
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Container(
+                              color: const Color(0xFF2563EB),
+                              child: const Icon(
+                                Icons.document_scanner_rounded,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 10),

@@ -231,19 +231,10 @@ class _SplashScreenState extends State<SplashScreen>
                                   ),
                                 ),
                                 Container(
-                                  width: 96,
-                                  height: 96,
+                                  width: 102,
+                                  height: 102,
                                   clipBehavior: Clip.antiAlias,
                                   decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      colors: [
-                                        Color(0xFF1D4ED8),
-                                        Color(0xFF3B82F6),
-                                        Color(0xFF93C5FD),
-                                      ],
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                    ),
                                     borderRadius: BorderRadius.circular(28),
                                     border: Border.all(
                                       color:
@@ -260,15 +251,32 @@ class _SplashScreenState extends State<SplashScreen>
                                     ],
                                   ),
                                   child: Stack(
-                                    alignment: Alignment.center,
+                                    fit: StackFit.expand,
                                     children: [
-                                      const Icon(
-                                        Icons.document_scanner_rounded,
-                                        color: Colors.white,
-                                        size: 46,
+                                      Image.asset(
+                                        'assets/icon/app_icon.png',
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => Container(
+                                          decoration: const BoxDecoration(
+                                            gradient: LinearGradient(
+                                              colors: [
+                                                Color(0xFF1D4ED8),
+                                                Color(0xFF3B82F6),
+                                                Color(0xFF93C5FD),
+                                              ],
+                                              begin: Alignment.topLeft,
+                                              end: Alignment.bottomRight,
+                                            ),
+                                          ),
+                                          child: const Icon(
+                                            Icons.document_scanner_rounded,
+                                            color: Colors.white,
+                                            size: 46,
+                                          ),
+                                        ),
                                       ),
                                       Positioned(
-                                        top: 14 + (_loopController.value * 64),
+                                        top: 14 + (_loopController.value * 68),
                                         left: 10,
                                         right: 10,
                                         child: Container(

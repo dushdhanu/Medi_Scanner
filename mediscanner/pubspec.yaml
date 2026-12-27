@@ -71,6 +71,7 @@ flutter:
 
   assets:
     - assets/fonts/
+    - assets/icon/
     - .env
 
   fonts:

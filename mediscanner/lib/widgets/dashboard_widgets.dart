@@ -140,22 +140,16 @@ class DashboardHeaderBanner extends StatelessWidget {
                   // Brand + 1-Tap Light/Dark Pill + Utility Icons Row
                   Row(
                     children: [
-                      // Blue + White Brand Badge
+                      // Custom Medi Scan App Logo Badge
                       Container(
-                        padding: const EdgeInsets.all(9),
+                        width: 40,
+                        height: 40,
+                        clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [
-                              Color(0xFF1D4ED8),
-                              Color(0xFF38BDF8),
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(13),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.75),
-                            width: 1.3,
+                            color: Colors.white.withValues(alpha: 0.85),
+                            width: 1.4,
                           ),
                           boxShadow: [
                             BoxShadow(
@@ -166,10 +160,24 @@ class DashboardHeaderBanner extends StatelessWidget {
                             ),
                           ],
                         ),
-                        child: const Icon(
-                          Icons.document_scanner_rounded,
-                          color: Colors.white,
-                          size: 20,
+                        child: Image.asset(
+                          'assets/icon/app_icon.png',
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Container(
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  Color(0xFF1D4ED8),
+                                  Color(0xFF38BDF8),
+                                ],
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.document_scanner_rounded,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
