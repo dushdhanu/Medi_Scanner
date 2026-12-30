@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../services/sinhala_text_sanitizer.dart';
 
 /// Represents an authentic quick-relief step / immediate remedy
 class QuickReliefItem {
@@ -12,11 +13,23 @@ class QuickReliefItem {
     required this.howItHelps,
   });
 
-  factory QuickReliefItem.fromJson(Map<String, dynamic> json) {
+  factory QuickReliefItem.fromJson(
+    Map<String, dynamic> json, {
+    bool expectSinhala = false,
+  }) {
     return QuickReliefItem(
-      title: json['title']?.toString() ?? '',
-      method: json['method']?.toString() ?? '',
-      howItHelps: json['howItHelps']?.toString() ?? '',
+      title: SinhalaTextSanitizer.clean(
+        json['title']?.toString() ?? '',
+        expectSinhala: expectSinhala,
+      ),
+      method: SinhalaTextSanitizer.clean(
+        json['method']?.toString() ?? '',
+        expectSinhala: expectSinhala,
+      ),
+      howItHelps: SinhalaTextSanitizer.clean(
+        json['howItHelps']?.toString() ?? '',
+        expectSinhala: expectSinhala,
+      ),
     );
   }
 
@@ -41,25 +54,43 @@ class SinhalaRemedyItem {
     this.caution,
   });
 
-  static List<String> _parseList(dynamic raw) {
+  static List<String> _parseList(dynamic raw, {bool expectSinhala = false}) {
     if (raw is List) {
       return raw
-          .map((e) => e.toString().trim())
+          .map((e) => SinhalaTextSanitizer.clean(
+                e.toString().trim(),
+                expectSinhala: expectSinhala,
+              ))
           .where((e) => e.isNotEmpty)
           .toList();
     }
     if (raw is String && raw.trim().isNotEmpty) {
-      return [raw.trim()];
+      return [
+        SinhalaTextSanitizer.clean(raw.trim(), expectSinhala: expectSinhala)
+      ];
     }
     return const [];
   }
 
-  factory SinhalaRemedyItem.fromJson(Map<String, dynamic> json) {
+  factory SinhalaRemedyItem.fromJson(
+    Map<String, dynamic> json, {
+    bool expectSinhala = false,
+  }) {
     return SinhalaRemedyItem(
-      name: json['name']?.toString() ?? '',
-      ingredients: _parseList(json['ingredients']),
-      preparationAndUsage: json['preparationAndUsage']?.toString() ?? '',
-      caution: json['caution']?.toString(),
+      name: SinhalaTextSanitizer.clean(
+        json['name']?.toString() ?? '',
+        expectSinhala: expectSinhala,
+      ),
+      ingredients:
+          _parseList(json['ingredients'], expectSinhala: expectSinhala),
+      preparationAndUsage: SinhalaTextSanitizer.clean(
+        json['preparationAndUsage']?.toString() ?? '',
+        expectSinhala: expectSinhala,
+      ),
+      caution: SinhalaTextSanitizer.cleanNullable(
+        json['caution']?.toString(),
+        expectSinhala: expectSinhala,
+      ),
     );
   }
 
@@ -97,53 +128,89 @@ class IllnessLanguageGuide {
     this.profileSafetyNote,
   });
 
-  static List<String> _parseStrings(dynamic raw) {
+  static List<String> _parseStrings(dynamic raw, {bool expectSinhala = false}) {
     if (raw is List) {
       return raw
-          .map((e) => e.toString().trim())
+          .map((e) => SinhalaTextSanitizer.clean(
+                e.toString().trim(),
+                expectSinhala: expectSinhala,
+              ))
           .where((e) => e.isNotEmpty)
           .toList();
     }
     if (raw is String && raw.trim().isNotEmpty) {
-      return [raw.trim()];
+      return [
+        SinhalaTextSanitizer.clean(raw.trim(), expectSinhala: expectSinhala)
+      ];
     }
     return const [];
   }
 
-  static List<QuickReliefItem> _parseQuickRelief(dynamic raw) {
+  static List<QuickReliefItem> _parseQuickRelief(
+    dynamic raw, {
+    bool expectSinhala = false,
+  }) {
     if (raw is List) {
       return raw
           .whereType<Map<String, dynamic>>()
-          .map(QuickReliefItem.fromJson)
+          .map((e) =>
+              QuickReliefItem.fromJson(e, expectSinhala: expectSinhala))
           .where((e) => e.title.isNotEmpty)
           .toList();
     }
     return const [];
   }
 
-  static List<SinhalaRemedyItem> _parseSinhalaRemedies(dynamic raw) {
+  static List<SinhalaRemedyItem> _parseSinhalaRemedies(
+    dynamic raw, {
+    bool expectSinhala = false,
+  }) {
     if (raw is List) {
       return raw
           .whereType<Map<String, dynamic>>()
-          .map(SinhalaRemedyItem.fromJson)
+          .map((e) =>
+              SinhalaRemedyItem.fromJson(e, expectSinhala: expectSinhala))
           .where((e) => e.name.isNotEmpty)
           .toList();
     }
     return const [];
   }
 
-  factory IllnessLanguageGuide.fromJson(Map<String, dynamic> json) {
+  factory IllnessLanguageGuide.fromJson(
+    Map<String, dynamic> json, {
+    bool expectSinhala = false,
+  }) {
     return IllnessLanguageGuide(
-      illnessName: json['illnessName']?.toString() ?? 'Health Condition',
-      overview: json['overview']?.toString() ?? '',
-      commonCauses: _parseStrings(json['commonCauses']),
-      keySymptoms: _parseStrings(json['keySymptoms']),
-      instantReliefRemedies: _parseQuickRelief(json['instantReliefRemedies']),
-      sinhalaRemedies: _parseSinhalaRemedies(json['sinhalaRemedies']),
-      helpfulFoods: _parseStrings(json['helpfulFoods']),
-      foodsToAvoid: _parseStrings(json['foodsToAvoid']),
-      whenToSeeDoctor: _parseStrings(json['whenToSeeDoctor']),
-      profileSafetyNote: json['profileSafetyNote']?.toString(),
+      illnessName: SinhalaTextSanitizer.clean(
+        json['illnessName']?.toString() ?? 'Health Condition',
+        expectSinhala: expectSinhala,
+      ),
+      overview: SinhalaTextSanitizer.clean(
+        json['overview']?.toString() ?? '',
+        expectSinhala: expectSinhala,
+      ),
+      commonCauses:
+          _parseStrings(json['commonCauses'], expectSinhala: expectSinhala),
+      keySymptoms:
+          _parseStrings(json['keySymptoms'], expectSinhala: expectSinhala),
+      instantReliefRemedies: _parseQuickRelief(
+        json['instantReliefRemedies'],
+        expectSinhala: expectSinhala,
+      ),
+      sinhalaRemedies: _parseSinhalaRemedies(
+        json['sinhalaRemedies'],
+        expectSinhala: expectSinhala,
+      ),
+      helpfulFoods:
+          _parseStrings(json['helpfulFoods'], expectSinhala: expectSinhala),
+      foodsToAvoid:
+          _parseStrings(json['foodsToAvoid'], expectSinhala: expectSinhala),
+      whenToSeeDoctor:
+          _parseStrings(json['whenToSeeDoctor'], expectSinhala: expectSinhala),
+      profileSafetyNote: SinhalaTextSanitizer.cleanNullable(
+        json['profileSafetyNote']?.toString(),
+        expectSinhala: expectSinhala,
+      ),
     );
   }
 
@@ -200,21 +267,28 @@ class IllnessRemedyResult {
           ? DateTime.tryParse(json['timestamp'].toString()) ?? now
           : now,
       isEmergencyCondition: json['isEmergencyCondition'] == true,
-      emergencyAlertSi: json['emergencyAlertSi']?.toString(),
+      emergencyAlertSi: SinhalaTextSanitizer.cleanNullable(
+        json['emergencyAlertSi']?.toString(),
+        expectSinhala: true,
+      ),
       emergencyAlertEn: json['emergencyAlertEn']?.toString(),
       severityLevel: json['severityLevel']?.toString() ?? 'Mild',
       sinhala: IllnessLanguageGuide.fromJson(
         json['sinhala'] is Map<String, dynamic>
             ? json['sinhala'] as Map<String, dynamic>
             : const {},
+        expectSinhala: true,
       ),
       english: IllnessLanguageGuide.fromJson(
         json['english'] is Map<String, dynamic>
             ? json['english'] as Map<String, dynamic>
             : const {},
       ),
-      medicalDisclaimer: json['medicalDisclaimer']?.toString() ??
-          'මෙම තොරතුරු සාමාන්‍ය සෞඛ්‍ය අවබෝධය සහ ප්‍රථමාධාර සහාය සඳහා පමණි. රෝග ලක්ෂණ දරුණු නම් හෝ පවතී නම් වහාම සුදුසුකම් ලත් වෛද්‍යවරයෙකු හෝ ආයුර්වේද වෛද්‍යවරයෙකු හමුවන්න.',
+      medicalDisclaimer: SinhalaTextSanitizer.clean(
+        json['medicalDisclaimer']?.toString() ??
+            'මෙම තොරතුරු සාමාන්‍ය සෞඛ්‍ය අවබෝධය සහ ප්‍රථමාධාර සහාය සඳහා පමණි. රෝග ලක්ෂණ දරුණු නම් හෝ පවතී නම් වහාම සුදුසුකම් ලත් වෛද්‍යවරයෙකු හෝ ආයුර්වේද වෛද්‍යවරයෙකු හමුවන්න.',
+        expectSinhala: true,
+      ),
     );
   }
 

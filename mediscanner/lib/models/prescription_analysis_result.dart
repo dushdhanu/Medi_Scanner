@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../services/sinhala_text_sanitizer.dart';
 
 /// Represents a single medication line parsed from a doctor's handwritten prescription
 /// with full clinical details in both Sinhala and English.
@@ -53,15 +54,20 @@ class PrescribedMedicineItem {
     this.isSelectedForReminder = true,
   });
 
-  static List<String> _parseList(dynamic raw) {
+  static List<String> _parseList(dynamic raw, {bool expectSinhala = false}) {
     if (raw is List) {
       return raw
-          .map((e) => e.toString().trim())
+          .map((e) => SinhalaTextSanitizer.clean(
+                e.toString().trim(),
+                expectSinhala: expectSinhala,
+              ))
           .where((e) => e.isNotEmpty)
           .toList();
     }
     if (raw is String && raw.trim().isNotEmpty) {
-      return [raw.trim()];
+      return [
+        SinhalaTextSanitizer.clean(raw.trim(), expectSinhala: expectSinhala)
+      ];
     }
     return const [];
   }
@@ -73,22 +79,42 @@ class PrescribedMedicineItem {
       dosageStrength: json['dosageStrength']?.toString() ?? 'Standard Dose',
       frequencyCode: json['frequencyCode']?.toString() ?? 'o.d.',
       instructionsEn: json['instructionsEn']?.toString() ?? 'Take as instructed by physician',
-      instructionsSi: json['instructionsSi']?.toString() ?? 'වෛද්‍ය උපදෙස් පරිදි ලබා ගන්න',
+      instructionsSi: SinhalaTextSanitizer.clean(
+        json['instructionsSi']?.toString() ?? 'වෛද්‍ය උපදෙස් පරිදි ලබා ගන්න',
+        expectSinhala: true,
+      ),
       mealTiming: json['mealTiming']?.toString() ?? 'After meals',
-      mealTimingSi: json['mealTimingSi']?.toString() ?? 'කෑමට පසු',
+      mealTimingSi: SinhalaTextSanitizer.clean(
+        json['mealTimingSi']?.toString() ?? 'කෑමට පසු',
+        expectSinhala: true,
+      ),
       duration: json['duration']?.toString() ?? 'As directed',
-      durationSi: json['durationSi']?.toString() ?? 'උපදෙස් අනුව',
+      durationSi: SinhalaTextSanitizer.clean(
+        json['durationSi']?.toString() ?? 'උපදෙස් අනුව',
+        expectSinhala: true,
+      ),
       clinicalUsesEn: _parseList(json['clinicalUsesEn']),
-      clinicalUsesSi: _parseList(json['clinicalUsesSi']),
+      clinicalUsesSi: _parseList(json['clinicalUsesSi'], expectSinhala: true),
       sideEffectsEn: _parseList(json['sideEffectsEn']),
-      sideEffectsSi: _parseList(json['sideEffectsSi']),
+      sideEffectsSi: _parseList(json['sideEffectsSi'], expectSinhala: true),
       specialPrecautions: json['specialPrecautions']?.toString(),
-      specialPrecautionsSi: json['specialPrecautionsSi']?.toString(),
+      specialPrecautionsSi: SinhalaTextSanitizer.cleanNullable(
+        json['specialPrecautionsSi']?.toString(),
+        expectSinhala: true,
+      ),
       foodAdviceEn: json['foodAdviceEn']?.toString(),
-      foodAdviceSi: json['foodAdviceSi']?.toString(),
+      foodAdviceSi: SinhalaTextSanitizer.cleanNullable(
+        json['foodAdviceSi']?.toString(),
+        expectSinhala: true,
+      ),
       pillAppearanceEn: json['pillAppearanceEn']?.toString(),
-      pillAppearanceSi: json['pillAppearanceSi']?.toString(),
-      spcAlternative: json['spcAlternative']?.toString(),
+      pillAppearanceSi: SinhalaTextSanitizer.cleanNullable(
+        json['pillAppearanceSi']?.toString(),
+        expectSinhala: true,
+      ),
+      spcAlternative: SinhalaTextSanitizer.cleanNullable(
+        json['spcAlternative']?.toString(),
+      ),
       isMatchedToScannedPill: json['isMatchedToScannedPill'] == true,
       isSelectedForReminder: true,
     );
@@ -228,10 +254,16 @@ class PrescriptionAnalysisResult {
       medicines: medList,
       clinicalNotesEn: json['clinicalNotesEn']?.toString() ??
           'Review dosage with your pharmacist.',
-      clinicalNotesSi: json['clinicalNotesSi']?.toString() ??
-          'ෆාමසි නිලධාරීවරයා සමඟ මාත්‍රාව නැවත තහවුරු කරගන්න.',
+      clinicalNotesSi: SinhalaTextSanitizer.clean(
+        json['clinicalNotesSi']?.toString() ??
+            'ෆාමසි නිලධාරීවරයා සමඟ මාත්‍රාව නැවත තහවුරු කරගන්න.',
+        expectSinhala: true,
+      ),
       pillMatchSummaryEn: json['pillMatchSummaryEn']?.toString(),
-      pillMatchSummarySi: json['pillMatchSummarySi']?.toString(),
+      pillMatchSummarySi: SinhalaTextSanitizer.cleanNullable(
+        json['pillMatchSummarySi']?.toString(),
+        expectSinhala: true,
+      ),
       generalWarning: json['generalWarning']?.toString() ??
           'Handwritten medical prescriptions must always be verified by a licensed registered pharmacist prior to dispensing.',
     );

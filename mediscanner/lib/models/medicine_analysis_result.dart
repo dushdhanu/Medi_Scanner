@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../services/sinhala_text_sanitizer.dart';
 
 /// Represents medicine details in a single language (Sinhala or English)
 class MedicineLanguageData {
@@ -28,19 +29,48 @@ class MedicineLanguageData {
     this.dietaryWarnings = const [],
   });
 
-  factory MedicineLanguageData.fromJson(Map<String, dynamic> json) {
+  factory MedicineLanguageData.fromJson(
+    Map<String, dynamic> json, {
+    bool expectSinhala = false,
+  }) {
     return MedicineLanguageData(
-      brandName: json['brandName']?.toString() ?? 'Unknown',
-      genericName: json['genericName']?.toString() ?? 'Not specified',
-      dosageStrength: json['dosageStrength']?.toString() ?? 'Not specified',
-      clinicalUses: _parseList(json['clinicalUses']),
-      usageInstructions: json['usageInstructions']?.toString() ?? 'Follow physician advice',
-      sideEffects: _parseList(json['sideEffects']),
-      precautions: _parseList(json['precautions']),
-      storageGuidelines: json['storageGuidelines']?.toString() ?? 'Store in a cool, dry place away from direct sunlight.',
-      unreadableNotice: json['unreadableNotice']?.toString(),
-      spcGenericAlternative: json['spcGenericAlternative']?.toString(),
-      dietaryWarnings: _parseList(json['dietaryWarnings']),
+      brandName: SinhalaTextSanitizer.clean(
+        json['brandName']?.toString() ?? 'Unknown',
+        expectSinhala: expectSinhala,
+      ),
+      genericName: SinhalaTextSanitizer.clean(
+        json['genericName']?.toString() ?? 'Not specified',
+        expectSinhala: expectSinhala,
+      ),
+      dosageStrength: SinhalaTextSanitizer.clean(
+        json['dosageStrength']?.toString() ?? 'Not specified',
+        expectSinhala: expectSinhala,
+      ),
+      clinicalUses:
+          _parseList(json['clinicalUses'], expectSinhala: expectSinhala),
+      usageInstructions: SinhalaTextSanitizer.clean(
+        json['usageInstructions']?.toString() ?? 'Follow physician advice',
+        expectSinhala: expectSinhala,
+      ),
+      sideEffects:
+          _parseList(json['sideEffects'], expectSinhala: expectSinhala),
+      precautions:
+          _parseList(json['precautions'], expectSinhala: expectSinhala),
+      storageGuidelines: SinhalaTextSanitizer.clean(
+        json['storageGuidelines']?.toString() ??
+            'Store in a cool, dry place away from direct sunlight.',
+        expectSinhala: expectSinhala,
+      ),
+      unreadableNotice: SinhalaTextSanitizer.cleanNullable(
+        json['unreadableNotice']?.toString(),
+        expectSinhala: expectSinhala,
+      ),
+      spcGenericAlternative: SinhalaTextSanitizer.cleanNullable(
+        json['spcGenericAlternative']?.toString(),
+        expectSinhala: expectSinhala,
+      ),
+      dietaryWarnings:
+          _parseList(json['dietaryWarnings'], expectSinhala: expectSinhala),
     );
   }
 
@@ -60,13 +90,21 @@ class MedicineLanguageData {
     };
   }
 
-  static List<String> _parseList(dynamic data) {
+  static List<String> _parseList(dynamic data, {bool expectSinhala = false}) {
     if (data == null) return [];
     if (data is List) {
-      return data.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+      return data
+          .map((e) => SinhalaTextSanitizer.clean(
+                e.toString().trim(),
+                expectSinhala: expectSinhala,
+              ))
+          .where((e) => e.isNotEmpty)
+          .toList();
     }
     if (data is String) {
-      return [data.trim()];
+      return [
+        SinhalaTextSanitizer.clean(data.trim(), expectSinhala: expectSinhala)
+      ];
     }
     return [];
   }
@@ -199,9 +237,10 @@ class MedicineAnalysisResult {
       remainingPills: json['remainingPills'] is int ? json['remainingPills'] as int : int.tryParse(json['remainingPills']?.toString() ?? ''),
       profileId: json['profileId']?.toString() ?? 'self',
       sinhala: MedicineLanguageData.fromJson(
-        (json['sinhala'] is Map<String, dynamic>) 
-            ? json['sinhala'] as Map<String, dynamic> 
+        (json['sinhala'] is Map<String, dynamic>)
+            ? json['sinhala'] as Map<String, dynamic>
             : {},
+        expectSinhala: true,
       ),
       english: MedicineLanguageData.fromJson(
         (json['english'] is Map<String, dynamic>) 

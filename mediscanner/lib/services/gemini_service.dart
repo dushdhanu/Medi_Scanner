@@ -9,6 +9,7 @@ import '../models/prescription_analysis_result.dart';
 import 'allergy_guard_service.dart';
 import 'api_key_service.dart';
 import 'image_optimizer_service.dart';
+import 'sinhala_text_sanitizer.dart';
 
 class GeminiServiceException implements Exception {
   final String message;
@@ -46,7 +47,8 @@ Analyze the medicine image (tablet, capsule, blister strip, syrup bottle, ointme
 SPEED RULE: Keep each bullet crisp and accurate (1 short sentence per bullet) so output returns in seconds.
 
 Provide complete data in TWO languages:
-1. Sinhala (සිංහල): Natural Sri Lankan clinical Sinhala.
+1. Sinhala (සිංහල): Natural, modern Sri Lankan clinical Sinhala.
+   STRICT SINHALA UNICODE RULE: Use ONLY pure Sinhala Unicode (U+0D80-U+0DFF) plus standard ASCII/numbers/punctuation. NEVER output Bengali, Hindi/Devanagari, Tamil, Malayalam, or any other non-Sinhala script letters inside Sinhala words. Always use canonical precomposed vowel signs (ේ, ො, ෝ, ෛ, ෞ) and avoid archaic touching conjuncts (බැඳි අකුරු).
 2. English: Clear clinical medical English.
 
 OUTPUT FORMAT (STRICT VALID JSON ONLY):
@@ -374,13 +376,15 @@ STRICT LOOSE PILL SAFETY RULE: If the photo shows a loose, unmarked/plain tablet
     );
 
     try {
-      final decoded = jsonDecode(_extractJson(rawText));
-      if (decoded is! Map<String, dynamic>) {
+      final rawDecoded = jsonDecode(_extractJson(rawText));
+      if (rawDecoded is! Map<String, dynamic>) {
         throw const GeminiServiceException(
           'Unexpected data format returned from AI model. Please try again.',
           code: 'INVALID_JSON_STRUCTURE',
         );
       }
+      final decoded =
+          SinhalaTextSanitizer.sanitizeJson(rawDecoded) as Map<String, dynamic>;
       return MedicineAnalysisResult.fromJson(
         decoded,
         imagePath: localImagePath,
@@ -417,7 +421,7 @@ You are an expert clinical pharmacologist.
 Analyze these two medicine images (Medicine 1 and Medicine 2) concisely.
 Identify active ingredients and determine any Drug-to-Drug Interaction (DDI) or danger if taken together.
 
-Format concisely in TWO sections:
+Format concisely in TWO sections (use ONLY pure Sinhala Unicode in section 1 — never mix Bengali/Hindi/Tamil/Malayalam characters):
 1. සිංහලෙන් (Sinhala):
 - ඖෂධ 1 සහ ඖෂධ 2 හි ක්‍රියාකාරී ද්‍රව්‍ය
 - අන්තර්ක්‍රියා අවදානම් මට්ටම: [ආරක්ෂිතයි / ප්‍රවේශම් වන්න / ඉතා අනතුරුදායකයි]
@@ -436,10 +440,10 @@ Finish with a brief medical disclaimer.
       _imagePart(bytesB, maxDimension: 860, quality: 72),
     ]);
 
-    return _generateFast(
+    final raw = await _generateFast(
       apiKey: apiKey,
       expectJson: false,
-      temperature: 0.15,
+      temperature: 0.12,
       maxOutputTokens: 1300,
       parts: [
         {'text': prompt},
@@ -447,6 +451,7 @@ Finish with a brief medical disclaimer.
         imgParts[1],
       ],
     );
+    return SinhalaTextSanitizer.clean(raw);
   }
 
   /// Dedicated Loose Pill / Capsule Identifier in ~4 seconds with auto image compression
@@ -542,13 +547,15 @@ Output STRICT concise JSON only.
     );
 
     try {
-      final decoded = jsonDecode(_extractJson(rawText));
-      if (decoded is! Map<String, dynamic>) {
+      final rawDecoded = jsonDecode(_extractJson(rawText));
+      if (rawDecoded is! Map<String, dynamic>) {
         throw const GeminiServiceException(
           'Unexpected data format returned from AI model. Please try again.',
           code: 'INVALID_JSON_STRUCTURE',
         );
       }
+      final decoded =
+          SinhalaTextSanitizer.sanitizeJson(rawDecoded) as Map<String, dynamic>;
       return MedicineAnalysisResult.fromJson(
         decoded,
         imagePath: localImagePath,
@@ -598,7 +605,7 @@ You are a senior Sri Lankan clinical pharmacist & handwritten prescription OCR e
 $profileContext
 $pillCrossCheckBlock
 
-Examine Image 1 (handwritten prescription) and extract Doctor/Clinic, Date, Patient Name, and EVERY prescribed medicine with concise, complete Sinhala & English details:
+Examine Image 1 (handwritten prescription) and extract Doctor/Clinic, Date, Patient Name, and EVERY prescribed medicine with concise, complete Sinhala & English details (STRICT SINHALA RULE: use ONLY pure Sinhala Unicode U+0D80-U+0DFF in Sinhala fields — never mix Bengali, Hindi/Devanagari, Tamil, Malayalam, or archaic touching conjuncts):
 - drugName, genericName, dosageStrength, frequencyCode (o.d./mane/nocte/b.d./t.d.s./q.d.s./p.r.n.), instructionsEn, instructionsSi, mealTiming, mealTimingSi, duration, durationSi, clinicalUsesEn (2 items), clinicalUsesSi (2 items), sideEffectsEn (2 items), sideEffectsSi (2 items), specialPrecautions, specialPrecautionsSi, foodAdviceEn, foodAdviceSi, pillAppearanceEn, pillAppearanceSi, spcAlternative, isMatchedToScannedPill.
 
 Return STRICT VALID concise JSON ONLY:
@@ -666,7 +673,10 @@ Return STRICT VALID concise JSON ONLY:
     );
 
     try {
-      final decoded = jsonDecode(_extractJson(rawText)) as Map<String, dynamic>;
+      final rawDecoded =
+          jsonDecode(_extractJson(rawText)) as Map<String, dynamic>;
+      final decoded =
+          SinhalaTextSanitizer.sanitizeJson(rawDecoded) as Map<String, dynamic>;
       return PrescriptionAnalysisResult.fromJson(
         decoded,
         imagePath: imagePath,
@@ -710,6 +720,7 @@ RULES:
    - "instantReliefRemedies" (2-3 items): Real immediate-relief methods that work right now.
    - "sinhalaRemedies" (2-3 items): Genuine Sri Lankan traditional Sinhala/Ayurvedic remedies (e.g. Koththamalli+Inguru, Paspanguwa, Veniwelgata, Komarika, Karabu nati, Kaha+Mee pani, Polpala, Ranawara, Beli mal, Rasakinda, Nelli, etc. matched accurately to this illness) with ingredients, preparation & honest cautions.
 3. Keep every bullet crisp and concise for fast response.
+4. STRICT SINHALA UNICODE RULE: Every field inside "sinhala" MUST use ONLY pure Sinhala Unicode (U+0D80-U+0DFF) plus standard ASCII/numbers/punctuation. NEVER output Bengali, Hindi/Devanagari, Tamil, Malayalam, or any other non-Sinhala script letters inside Sinhala words (e.g. write clean `ප්‍රලේපය`, `ඖෂධ`, `වෛද්‍ය`). Use canonical precomposed vowel signs (ේ, ො, ෝ, ෛ, ෞ) and avoid archaic touching conjuncts (බැඳි අකුරු).
 
 Return STRICT VALID JSON ONLY:
 {
@@ -756,7 +767,7 @@ Return STRICT VALID JSON ONLY:
     final rawText = await _generateFast(
       apiKey: apiKey,
       expectJson: true,
-      temperature: 0.2,
+      temperature: 0.1,
       maxOutputTokens: 2000,
       parts: [
         {'text': illnessPrompt},
@@ -764,7 +775,10 @@ Return STRICT VALID JSON ONLY:
     );
 
     try {
-      final decoded = jsonDecode(_extractJson(rawText)) as Map<String, dynamic>;
+      final rawDecoded =
+          jsonDecode(_extractJson(rawText)) as Map<String, dynamic>;
+      final decoded =
+          SinhalaTextSanitizer.sanitizeJson(rawDecoded) as Map<String, dynamic>;
       return IllnessRemedyResult.fromJson(
         decoded,
         queryOverride: query.trim(),
