@@ -1,23 +1,37 @@
 import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:url_launcher/url_launcher.dart';
+import '../services/location_and_pharmacy_service.dart';
+import 'nearby_pharmacies_screen.dart';
 
 class EmergencyDirectoryScreen extends StatelessWidget {
   const EmergencyDirectoryScreen({super.key});
 
-  Future<void> _makeCall(String phoneNumber) async {
-    final uri = Uri(scheme: 'tel', path: phoneNumber);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
+  Future<void> _makeCall(BuildContext context, String phoneNumber) async {
+    final launched = await DeviceLocationService.dialNumber(phoneNumber);
+    if (!launched && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not open phone dialer. Number: $phoneNumber'),
+          action: SnackBarAction(
+            label: 'Copy',
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: phoneNumber));
+            },
+          ),
+        ),
+      );
     }
   }
 
-  Future<void> _openNearbyPharmacies() async {
-    final uri = Uri.parse('https://www.google.com/maps/search/pharmacy+near+me');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
+  void _openNearbyPharmacies(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const NearbyPharmaciesScreen(),
+      ),
+    );
   }
 
   @override
@@ -166,7 +180,7 @@ class EmergencyDirectoryScreen extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
-                        onPressed: () => _makeCall(item['number'] as String),
+                        onPressed: () => _makeCall(context, item['number'] as String),
                         icon: const Icon(Icons.call, size: 18),
                         label: Text(
                           'Call ${item['displayNumber']}',
@@ -198,9 +212,11 @@ class EmergencyDirectoryScreen extends StatelessWidget {
                 'Find Nearby Pharmacies (ළඟම ඖෂධසල්)',
                 style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, fontSize: 14),
               ),
-              subtitle: const Text('Open Google Maps to view registered pharmacies nearby'),
+              subtitle: const Text(
+                'Use your GPS location to view nearby pharmacies & Google Maps directions',
+              ),
               trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-              onTap: _openNearbyPharmacies,
+              onTap: () => _openNearbyPharmacies(context),
             ),
           ),
           const SizedBox(height: 24),
